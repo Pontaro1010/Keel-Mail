@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_email"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_new_email"
+        android:shortcutLongLabel="@string/shortcut_new_email">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="top.shotaro.keel"
+            android:targetClass="top.shotaro.keel.MainActivity">
+            <extra android:name="top.shotaro.keel.OPEN_COMPOSE" android:value="true" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_calendar"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_calendar"
+        android:shortcutLongLabel="@string/shortcut_calendar">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="top.shotaro.keel"
+            android:targetClass="top.shotaro.keel.MainActivity">
+            <extra android:name="top.shotaro.keel.OPEN_CALENDAR" android:value="true" />
+        </intent>
+    </shortcut>
+</shortcuts>

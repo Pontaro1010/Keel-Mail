@@ -1,0 +1,320 @@
+package top.shotaro.keel.data.mail.imap
+
+import java.io.BufferedReader
+import java.io.IOException
+import java.io.InputStreamReader
+import java.net.ServerSocket
+import java.net.Socket
+import java.nio.charset.StandardCharsets
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import top.shotaro.keel.data.preferences.MailAccountSettings
+import top.shotaro.keel.data.preferences.TransportSecurity
+import top.shotaro.keel.domain.mail.MailFolderRole
+
+class ImapWireSessionTest {
+    @Test
+    fun authenticatesSelectsMailboxAndFetchesMessageLiteral() {
+        ServerSocket(0).use { server ->
+            val serverResult = CompletableFuture<String>()
+            val serverThread = Thread {
+                try {
+                    server.accept().use { socket ->
+                        serverResult.complete(serveExpectedConversation(socket))
+                    }
+
+                } catch (exception: Exception) {
+                    serverResult.completeExceptionally(exception)
+                }
+            }.apply { start() }
+
+            val client = Socket("127.0.0.1", server.localPort).apply { soTimeout = 5_000 }
+            val session = ImapWireSession(client, "localhost", server.localPort)
+            try {
+                session.initialize(account(server.localPort), "secret")
+                val mailbox = session.selectMailbox("INBOX")
+                assertTrue(session.supportsIdle())
+                assertTrue(session.idle(5_000))
+                val fetched = session.fetchUidRange(10, 12).single()
+                val toHeader = session.fetchToHeader(12)
+
+                assertEquals(ImapSelectedMailbox(uidValidity = 77, uidNext = 13), mailbox)
+                assertEquals(12L, fetched.uid)
+                assertTrue(fetched.isUnread.not())
+                assertTrue(fetched.isDeleted)
+                assertTrue(String(fetched.rawMessage, StandardCharsets.UTF_8).contains("Subject: test"))
+                assertTrue(String(requireNotNull(toHeader), StandardCharsets.UTF_8).contains("To: alias@example.test"))
+                session.setUnread(12, isUnread = true)
+                session.deleteUid(12)
+                assertEquals("secret", serverResult.get(5, TimeUnit.SECONDS))
+            } finally {
+                session.close()
+                serverThread.join(5_000)
+            }
+        }
+    }
+
+    @Test
+    fun reportsExistsFromNoopWhenServerDoesNotSupportIdle() {
+        ServerSocket(0).use { server ->
+            val serverResult = CompletableFuture<Unit>()
+            val serverThread = Thread {
+                try {
+                    server.accept().use { socket ->
+                        serveNoIdleConversation(socket)
+                        serverResult.complete(Unit)
+                    }
+                } catch (exception: Exception) {
+                    serverResult.completeExceptionally(exception)
+                }
+            }.apply { start() }
+
+            val client = Socket("127.0.0.1", server.localPort).apply { soTimeout = 5_000 }
+            val session = ImapWireSession(client, "localhost", server.localPort)
+            try {
+                session.initialize(
+                    account(server.localPort).copy(username = "user\"name@example.test"),
+                    "sec\\ret\"word",
+                )
+                session.selectMailbox("INBOX")
+
+                assertFalse(session.supportsIdle())
+                assertTrue(session.noop())
+                session.deleteUid(10)
+                serverResult.get(5, TimeUnit.SECONDS)
+            } finally {
+                session.close()
+                serverThread.join(5_000)
+            }
+        }
+    }
+
+    @Test
+    fun refusesToAuthenticateWhenStarttlsIsNotAdvertised() {
+        ServerSocket(0).use { server ->
+            val serverResult = CompletableFuture<Unit>()
+            val serverThread = Thread {
+                try {
+                    server.accept().use { socket ->
+                        val input = BufferedReader(
+                            InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII),
+                        )
+                        val output = socket.getOutputStream()
+                        fun sendLine(value: String) {
+                            output.write("$value\r\n".toByteArray(StandardCharsets.US_ASCII))
+                            output.flush()
+                        }
+                        sendLine("* OK IMAP ready")
+                        assertEquals("K1 CAPABILITY", input.readLine())
+                        sendLine("* CAPABILITY IMAP4rev1 AUTH=PLAIN")
+                        sendLine("K1 OK capability complete")
+                        assertEquals(null, input.readLine())
+                    }
+                    serverResult.complete(Unit)
+                } catch (exception: Exception) {
+                    serverResult.completeExceptionally(exception)
+                }
+            }.apply { start() }
+
+            val client = Socket("127.0.0.1", server.localPort).apply { soTimeout = 5_000 }
+            val session = ImapWireSession(client, "localhost", server.localPort)
+            try {
+                try {
+                    session.initialize(
+                        account(server.localPort).copy(imapSecurity = TransportSecurity.STARTTLS),
+                        "secret",
+                    )
+                    throw AssertionError("Expected missing STARTTLS to be rejected")
+                } catch (expected: IOException) {
+                    assertTrue(expected.message.orEmpty().contains("STARTTLS"))
+                }
+                session.close()
+                serverResult.get(5, TimeUnit.SECONDS)
+            } finally {
+                session.close()
+                serverThread.join(5_000)
+            }
+        }
+    }
+
+    @Test
+    fun listsSpecialUseMailboxesAndDecodesModifiedUtf7Names() {
+        ServerSocket(0).use { server ->
+            val serverResult = CompletableFuture<Unit>()
+            val serverThread = Thread {
+                try {
+                    server.accept().use { socket ->
+                        serveMailboxList(socket)
+                    }
+                    serverResult.complete(Unit)
+                } catch (exception: Exception) {
+                    serverResult.completeExceptionally(exception)
+                }
+            }.apply { start() }
+
+            val session = ImapWireSession(
+                Socket("127.0.0.1", server.localPort).apply { soTimeout = 5_000 },
+                "localhost",
+                server.localPort,
+            )
+            try {
+                session.initialize(account(server.localPort), "secret")
+                val folders = session.listMailboxes()
+
+                assertEquals(
+                    listOf(
+                        "INBOX" to MailFolderRole.INBOX,
+                        "Sent Items" to MailFolderRole.SENT,
+                        "[Gmail]/Spam" to MailFolderRole.SPAM,
+                        "Archive" to MailFolderRole.ARCHIVE,
+                        "プロジェクト" to MailFolderRole.OTHER,
+                    ),
+                    folders.map { it.name to it.role },
+                )
+                assertFalse(folders.last().selectable)
+                serverResult.get(5, TimeUnit.SECONDS)
+            } finally {
+                session.close()
+                serverThread.join(5_000)
+            }
+        }
+    }
+
+    private fun serveExpectedConversation(socket: Socket): String {
+        val input = BufferedReader(InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII))
+        val output = socket.getOutputStream()
+        fun sendLine(value: String) {
+            output.write("$value\r\n".toByteArray(StandardCharsets.US_ASCII))
+            output.flush()
+        }
+        fun expectLine(expected: String) {
+            assertEquals(expected, input.readLine())
+        }
+
+        sendLine("* OK IMAP ready")
+        expectLine("K1 CAPABILITY")
+        sendLine("* CAPABILITY IMAP4rev1 AUTH=PLAIN UIDPLUS IDLE")
+        sendLine("K1 OK capability complete")
+
+        expectLine("K2 AUTHENTICATE PLAIN")
+        sendLine("+")
+        val authPayload = input.readLine()
+        val authFields = String(java.util.Base64.getDecoder().decode(authPayload), StandardCharsets.UTF_8)
+            .split('\u0000')
+        assertEquals(listOf("", "user@example.test", "secret"), authFields)
+        sendLine("K2 OK authenticated")
+
+        expectLine("K3 SELECT \"INBOX\"")
+        sendLine("* 1 EXISTS")
+        sendLine("* OK [UIDVALIDITY 77] stable")
+        sendLine("* OK [UIDNEXT 13] next")
+        sendLine("K3 OK selected")
+
+        expectLine("K4 IDLE")
+        sendLine("+ idling")
+        sendLine("* 2 EXISTS")
+        expectLine("DONE")
+        sendLine("K4 OK IDLE terminated")
+
+        expectLine("K5 UID FETCH 10:12 (UID FLAGS BODY.PEEK[])")
+        val rawMessage = (
+            "From: sender@example.test\r\n" +
+                "Subject: test\r\n" +
+                "Content-Type: text/plain; charset=UTF-8\r\n\r\nHello\r\n"
+            ).toByteArray(StandardCharsets.UTF_8)
+        output.write(
+            "* 1 FETCH (UID 12 FLAGS (\\Seen \\Deleted) BODY[] {${rawMessage.size}}\r\n"
+                .toByteArray(StandardCharsets.US_ASCII),
+        )
+        output.write(rawMessage)
+        output.write(")\r\nK5 OK fetched\r\n".toByteArray(StandardCharsets.US_ASCII))
+        output.flush()
+        expectLine("K6 UID FETCH 12 (UID BODY.PEEK[HEADER.FIELDS (TO)])")
+        val toHeader = "To: alias@example.test\r\n\r\n".toByteArray(StandardCharsets.UTF_8)
+        output.write(
+            "* 1 FETCH (UID 12 BODY[HEADER.FIELDS (TO)] {${toHeader.size}}\r\n"
+                .toByteArray(StandardCharsets.US_ASCII),
+        )
+        output.write(toHeader)
+        output.write(")\r\nK6 OK fetched headers\r\n".toByteArray(StandardCharsets.US_ASCII))
+        output.flush()
+        expectLine("K7 UID STORE 12 -FLAGS.SILENT (\\Seen)")
+        sendLine("K7 OK updated")
+        expectLine("K8 UID STORE 12 +FLAGS.SILENT (\\Deleted)")
+        sendLine("K8 OK marked deleted")
+        expectLine("K9 UID EXPUNGE 12")
+        sendLine("K9 OK expunged")
+        return "secret"
+    }
+
+    private fun serveNoIdleConversation(socket: Socket) {
+        val input = BufferedReader(InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII))
+        val output = socket.getOutputStream()
+        fun sendLine(value: String) {
+            output.write("$value\r\n".toByteArray(StandardCharsets.US_ASCII))
+            output.flush()
+        }
+        fun expectLine(expected: String) {
+            assertEquals(expected, input.readLine())
+        }
+
+        sendLine("* OK IMAP ready")
+        expectLine("K1 CAPABILITY")
+        sendLine("* CAPABILITY IMAP4rev1")
+        sendLine("K1 OK capability complete")
+        expectLine("K2 LOGIN \"user\\\"name@example.test\" \"sec\\\\ret\\\"word\"")
+        sendLine("K2 OK authenticated")
+        expectLine("K3 SELECT \"INBOX\"")
+        sendLine("* OK [UIDVALIDITY 77] stable")
+        sendLine("* OK [UIDNEXT 13] next")
+        sendLine("K3 OK selected")
+        expectLine("K4 NOOP")
+        sendLine("* 2 EXISTS")
+        sendLine("K4 OK no changes")
+        expectLine("K5 UID STORE 10 +FLAGS.SILENT (\\Deleted)")
+        sendLine("K5 OK marked deleted")
+    }
+
+    private fun serveMailboxList(socket: Socket) {
+        val input = BufferedReader(InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII))
+        val output = socket.getOutputStream()
+        fun sendLine(value: String) {
+            output.write("$value\r\n".toByteArray(StandardCharsets.US_ASCII))
+            output.flush()
+        }
+        fun expectLine(expected: String) {
+            assertEquals(expected, input.readLine())
+        }
+
+        sendLine("* OK IMAP ready")
+        expectLine("K1 CAPABILITY")
+        sendLine("* CAPABILITY IMAP4rev1")
+        sendLine("K1 OK capability complete")
+        expectLine("K2 LOGIN \"user@example.test\" \"secret\"")
+        sendLine("K2 OK authenticated")
+        expectLine("K3 LIST \"\" \"*\"")
+        sendLine("* LIST (\\HasNoChildren \\Inbox) \"/\" \"INBOX\"")
+        sendLine("* LIST (\\HasNoChildren \\Sent) \"/\" \"Sent Items\"")
+        sendLine("* LIST (\\HasNoChildren \\Junk) \"/\" \"[Gmail]/Spam\"")
+        sendLine("* list (\\HasNoChildren \\Archive) \"/\" \"Archive\"")
+        sendLine("* LIST (\\Noselect) \"/\" \"${ImapMailboxCodec.encode("プロジェクト")}\"")
+        sendLine("K3 OK list complete")
+    }
+
+    private fun account(port: Int) = MailAccountSettings(
+        id = "account",
+        emailAddress = "user@example.test",
+        displayName = "User",
+        username = "user@example.test",
+        imapHost = "localhost",
+        imapPort = port,
+        imapSecurity = TransportSecurity.SSL_TLS,
+        smtpHost = "smtp.example.test",
+        smtpPort = 465,
+        smtpSecurity = TransportSecurity.SSL_TLS,
+    )
+}

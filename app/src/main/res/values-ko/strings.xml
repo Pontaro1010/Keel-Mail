@@ -1,0 +1,167 @@
+<resources>
+    <string name="keep_alive_boot">기기 시작 시 메일 모니터링 재개</string><string name="keep_alive_boot_summary">백그라운드 동기화가 켜져 있으면 재부팅 후 서비스를 시작합니다.</string><string name="keep_alive_watchdog">모니터링 서비스 주기적 확인</string><string name="keep_alive_watchdog_summary">Android 절전 기능으로 중지되면 재시작을 시도합니다.</string>
+    <string name="app_name">Keel Mail</string>
+    <string name="nav_inbox">받은편지함</string><string name="nav_calendar">캘린더</string><string name="nav_settings">설정</string>
+    <string name="settings_title">설정</string><string name="settings_account_category">계정</string><string name="settings_account_summary">계정 정보, 서버 및 백업</string><string name="settings_appearance_category">화면</string><string name="settings_appearance_summary">테마, 글자 크기 및 간격</string><string name="settings_receive_category">메일 받기</string><string name="settings_receive_summary">동기화 및 백그라운드 알림</string><string name="settings_send_category">메일 보내기</string><string name="settings_send_summary">답장 주소, 서명 및 전송 확인</string>
+    <string name="appearance_title">화면 설정</string><string name="theme_label">테마</string><string name="accent_label">강조 색상</string><string name="language_label">앱 언어</string><string name="accent_blue">파랑</string><string name="accent_green">초록</string><string name="accent_purple">보라</string><string name="accent_amber">호박색</string><string name="text_default">기본</string><string name="text_blue">파랑</string><string name="text_green">초록</string><string name="text_purple">보라</string><string name="text_red">빨강</string>
+    <string name="theme_system">시스템</string><string name="theme_light">라이트</string><string name="theme_dark">다크</string>
+    <string name="language_system">시스템 기본값</string><string name="language_japanese">일본어</string><string name="language_english">영어</string><string name="language_chinese">중국어(간체)</string><string name="language_korean">한국어</string><string name="language_spanish">스페인어</string><string name="language_french">프랑스어</string><string name="language_german">독일어</string>
+    <string name="dynamic_colors">Material You 색상 사용</string><string name="dynamic_colors_summary">Android 12 이상에서 배경화면 색상을 사용합니다.</string><string name="pure_black">완전한 검은색 배경</string><string name="pure_black_summary">다크 모드에서 OLED용 검은색 배경을 사용합니다.</string>
+    <string name="list_text_size">목록 글자 크기</string><string name="subject_text_size">제목 글자 크기</string><string name="snippet_text_size">보낸 사람 아이콘 글자 크기</string><string name="timestamp_text_size">날짜 글자 크기</string><string name="message_body_text_size">메일 본문 글자 크기</string><string name="message_header_text_size">메일 머리글 글자 크기</string><string name="compose_text_size">작성 글자 크기</string><string name="compose_line_height">작성 줄 간격</string><string name="list_spacing">목록 행 간격</string><string name="list_horizontal_padding">목록 좌우 여백</string><string name="body_padding">본문 좌우 여백</string><string name="avatar_size">보낸 사람 아이콘 크기</string>
+    <string name="show_snippet">메일 미리보기 표시</string><string name="show_snippet_summary">제목 아래에 본문 앞부분을 표시합니다.</string><string name="show_avatar">보낸 사람 아이콘 표시</string><string name="show_avatar_summary">끄면 받은편지함에 더 많은 공간을 사용할 수 있습니다.</string><string name="show_sender_email">이름 아래에 주소 표시</string><string name="show_sender_email_summary">보낸 사람 이름이 있을 때 이메일 주소도 표시합니다.</string><string name="show_received_date">수신 시간 표시</string><string name="show_received_date_summary">행 오른쪽에 수신 시간을 표시합니다.</string><string name="show_dividers">행 구분선 표시</string><string name="show_dividers_summary">메일 행 사이에 구분선을 표시합니다.</string><string name="newest_first">최신 메일 먼저</string><string name="newest_first_summary">끄면 오래된 메일부터 표시합니다.</string><string name="compose_text_color">작성 글자 색상</string>
+    <string name="mail_receive_title">메일 받기</string><string name="sync_on_launch">앱 시작 시 동기화</string><string name="sync_on_launch_summary">Keel Mail을 시작할 때 계정에서 메일을 가져옵니다.</string><string name="idle_enabled">백그라운드에서 새 메일 감시</string><string name="idle_enabled_summary">IMAP IDLE을 사용합니다. Android 절전 제한으로 중지될 수 있습니다.</string><string name="sync_all_folders">백그라운드에서 모든 폴더 동기화</string><string name="sync_all_folders_summary">끄면 받은편지함만 동기화합니다.</string><string name="new_mail_notifications">새 메일 알림 표시</string><string name="new_mail_notifications_summary">IMAP IDLE이 새 메일을 동기화하면 알립니다.</string><string name="mark_read_on_open">메일을 열 때 읽음 처리</string><string name="mark_read_on_open_summary">메일 서버의 읽음 상태도 변경합니다.</string><string name="auto_load_remote_images">일반 원격 이미지 자동 로드</string><string name="auto_load_remote_images_summary">추적 이미지는 계속 확인 후 로드합니다.</string>
+    <string name="mail_send_title">메일 보내기</string><string name="reply_from_to">답장에 받은 메일의 To 주소 사용</string><string name="reply_from_to_summary">끄면 계정 기본 주소를 사용합니다.</string><string name="prefer_reply_to">답장 시 Reply-To 우선 사용</string><string name="prefer_reply_to_summary">메일에 Reply-To 헤더가 있으면 사용합니다.</string><string name="confirm_send">보내기 전 확인</string><string name="confirm_send_summary">답장과 새 메일을 보내기 전에 확인합니다.</string><string name="include_signature_reply">답장에 서명 추가</string><string name="include_signature_reply_summary">설정한 서명을 답장 본문에 넣습니다.</string><string name="quote_original">원본 메일 인용</string><string name="quote_original_summary">답장 아래에 받은 텍스트를 추가합니다.</string><string name="default_cc">기본 Cc</string><string name="default_bcc">기본 Bcc</string><string name="multiple_addresses_hint">여러 주소는 쉼표로 구분합니다.</string><string name="signature_label">메일 서명</string><string name="save_send_settings">보내기 설정 저장</string>
+    <string name="calendar_permission_title">캘린더 접근</string><string name="calendar_permission_body">기기에 동기화된 Google, Exchange 등의 캘린더를 표시합니다.</string><string name="calendar_allow">캘린더 접근 허용</string><string name="calendar_today">오늘</string><string name="calendar_add_event">일정 추가</string><string name="calendar_no_events">이 날에는 일정이 없습니다</string><string name="calendar_no_calendars">기기에 동기화된 캘린더가 없습니다</string><string name="calendar_error">캘린더를 불러올 수 없습니다</string><string name="calendar_all">모든 캘린더</string><string name="calendar_all_day">종일</string><string name="calendar_no_app">캘린더 앱을 찾을 수 없습니다.</string><string name="calendar_no_access">캘린더에 접근할 수 없습니다.</string><string name="calendar_previous_month">이전 달</string><string name="calendar_next_month">다음 달</string><string name="calendar_refresh">캘린더 새로고침</string><string name="widget_title">최근 메일</string><string name="widget_no_messages">메일이 없습니다</string><string name="widget_refresh">메일 새로고침</string><string name="widget_description">최근 메일을 표시합니다.</string>
+    <string name="compose_title">새 메일</string><string name="compose_cancel">취소</string><string name="compose_send">보내기</string><string name="compose_sending">보내는 중…</string><string name="compose_preparing">준비 중…</string><string name="compose_from">보낸 사람</string><string name="compose_to">받는 사람</string><string name="compose_cc">Cc</string><string name="compose_bcc">Bcc</string><string name="compose_subject">제목</string><string name="compose_body">본문</string><string name="compose_add_cc_bcc">Cc / Bcc 추가</string><string name="compose_attachment">첨부 파일</string><string name="compose_attachment_count">%1$d개</string><string name="compose_attachment_permission_error">첨부 파일에 접근할 권한이 없습니다.</string><string name="compose_attachment_read_error">첨부 파일을 읽을 수 없습니다.</string><string name="compose_attachment_size_error">첨부 파일은 전체 20MiB, 파일당 10MiB까지 가능합니다.</string><string name="compose_attachment_open_error">첨부 파일을 열 수 없습니다: %1$s</string><string name="compose_confirmation_title">메일을 보내시겠습니까?</string><string name="compose_confirmation_body">보내기 전에 받는 사람과 내용을 확인하세요.</string><string name="compose_no_account">먼저 설정에서 메일 계정을 추가하세요.</string><string name="compose_account">보내는 계정: %1$s</string><string name="compose_input_hint">입력</string>
+    <string name="inbox_search">메일 검색</string><string name="inbox_folder">폴더</string><string name="inbox_empty_title">아직 메일이 없습니다</string><string name="inbox_empty_body">계정을 추가하고 동기화하면 메일이 여기에 표시됩니다.</string><string name="inbox_no_results">일치하는 메일이 없습니다</string><string name="inbox_received">받은편지함</string>
+    <string name="inbox_close_search">검색 닫기</string><string name="inbox_no_subject">(제목 없음)</string>
+    <string name="message_back">받은편지함으로 돌아가기</string><string name="message_title">메일</string><string name="message_mark_read">읽음으로 표시</string><string name="message_mark_unread">읽지 않음으로 표시</string><string name="message_delete">메일 삭제</string><string name="message_reply_title">답장 작성</string><string name="message_account_missing">이 메일의 계정 설정을 찾을 수 없습니다.</string><string name="message_to">받는 사람: %1$s</string><string name="message_reply_sent">답장을 보냈습니다.</string><string name="message_show_external_images">외부 이미지 표시</string><string name="message_show_tracker_images">추적 이미지 표시</string><string name="message_refreshing_recipient">받는 주소 확인 중</string><string name="message_reply_action">답장 작성</string><string name="message_reply_confirm_title">답장을 보내시겠습니까?</string><string name="message_reply_confirm_body">작성한 내용을 보냅니다.</string><string name="message_delete_confirm_title">메일을 삭제하시겠습니까?</string><string name="message_delete_confirm_body">메일을 삭제 표시하고 받은편지함에서 제거합니다.</string><string name="message_external_images_title">외부 이미지를 로드하시겠습니까?</string><string name="message_external_images_body">이미지를 로드하면 외부 서버에 연결 정보가 전송될 수 있습니다. 추적 이미지는 별도로 확인해야 합니다.</string><string name="message_tracker_images_title">추적 이미지를 로드하시겠습니까?</string><string name="message_tracker_images_body">추적 픽셀이 메일을 연 시간과 연결 정보를 전송할 수 있습니다.</string><string name="message_load_images">로드</string><string name="message_delete_action">삭제</string><string name="message_unknown">알 수 없음</string><string name="html_no_browser">링크를 열 브라우저가 없습니다.</string><string name="html_no_permission">이 링크를 열 권한이 없습니다.</string><string name="calendar_untitled">(제목 없음)</string>
+    <string name="reply_original_header">--- 원본 메일 ---</string>
+    <string name="settings_back">설정으로 돌아가기</string><string name="account_backup_title">계정 백업</string><string name="account_backup_description">계정 설정과 저장된 비밀번호를 암호화해 저장합니다. 메일 본문은 포함하지 않습니다.</string><string name="account_export">내보내기</string><string name="account_import">가져오기</string><string name="account_syncing">동기화 중…</string><string name="account_sync_all">모든 폴더 동기화</string><string name="account_delete">계정 삭제</string><string name="account_add">계정 추가</string><string name="account_email">이메일 주소</string><string name="account_display_name">표시 이름</string><string name="account_username">로그인 사용자 이름</string><string name="account_username_hint">대부분의 메일 서비스에서는 전체 이메일 주소를 사용자 이름으로 사용합니다.</string><string name="account_password">비밀번호 / 앱 비밀번호</string><string name="account_gmail_password_hint">2단계 인증을 사용하는 Gmail은 Google 앱 비밀번호를 사용하세요. 4자마다 공백이 있어도 인식합니다.</string><string name="account_imap_receive">IMAP 받기</string><string name="account_imap_host">IMAP 호스트</string><string name="account_imap_port">IMAP 포트</string><string name="account_smtp_send">SMTP 보내기</string><string name="account_smtp_host">SMTP 호스트</string><string name="account_smtp_port">SMTP 포트</string><string name="account_encryption_hint">메일 서비스에서 안내한 포트를 사용하세요. 암호화되지 않은 연결은 허용되지 않습니다.</string><string name="account_invalid_ports">IMAP 및 SMTP 포트는 1~65535 사이의 숫자로 입력하세요.</string><string name="account_saving">저장 중…</string><string name="account_save">계정 저장</string><string name="account_backup_export_title">백업 암호화</string><string name="account_backup_import_title">백업 복원</string><string name="account_passphrase_help">8자 이상의 암호 문구를 입력하세요. 복원할 때 같은 문구가 필요합니다.</string><string name="account_passphrase">암호 문구</string><string name="account_passphrase_short">8자 이상 입력하세요.</string><string name="account_choose_export">저장 위치 선택</string><string name="account_choose_import">파일 선택</string><string name="account_backup_created">계정 설정을 암호화해 저장했습니다.</string><string name="account_backup_export_error">백업을 저장할 수 없습니다.</string><string name="account_backup_imported">계정 설정 %1$d개를 가져왔습니다. 기존 메일은 변경되지 않았습니다.</string><string name="account_backup_import_error">백업을 가져올 수 없습니다.</string><string name="account_backup_bad_passphrase">암호 문구가 잘못되었거나 백업이 손상되었습니다.</string><string name="account_backup_access_error">백업 파일에 접근할 권한이 없습니다.</string><string name="account_backup_security_error">인증 정보를 안전하게 읽을 수 없습니다: %1$s</string><string name="account_backup_invalid_error">백업 내용을 확인하세요.</string><string name="account_backup_open_error">백업 파일을 열 수 없습니다.</string><string name="account_backup_too_large">백업 파일이 너무 큽니다.</string><string name="account_cancel">취소</string>
+    <string name="sync_wake_lock">동기화 중 CPU 활성 유지</string><string name="sync_wake_lock_summary">동기화 중 임시 wake lock을 유지하고 완료 후 해제합니다.</string>
+    <string name="app_info_battery">배터리 최적화</string>
+    <string name="app_info_battery_action">설정 변경</string>
+    <string name="app_info_battery_body">백그라운드 동기화를 계속하려면 이 앱을 ‘제한 없음’으로 설정하세요. 운영체제가 앱을 종료할 수는 있습니다.</string>
+    <string name="app_info_battery_unrestricted">제한 없음</string>
+    <string name="app_info_developer">개발자</string>
+    <string name="app_info_version">버전</string>
+    <string name="calendar_accounts_category">캘린더 및 연락처 계정</string>
+    <string name="calendar_accounts_summary">CalDAV, CardDAV, WebDAV 계정을 관리합니다.</string>
+    <string name="calendar_add_calendar">캘린더 추가</string>
+    <string name="calendar_add_custom_color">색상 추가</string>
+    <string name="calendar_background_sync">백그라운드 캘린더 동기화</string>
+    <string name="calendar_background_sync_enabled">백그라운드 동기화 사용</string>
+    <string name="calendar_background_sync_summary">CalDAV에는 IMAP IDLE과 같은 범용 즉시 푸시 기능이 없어 Android가 주기적으로 동기화합니다. 배터리 절약 모드에서는 지연될 수 있습니다.</string>
+    <string name="calendar_choose_calendars">표시할 캘린더</string>
+    <string name="calendar_choose_event_calendar">저장할 캘린더</string>
+    <string name="calendar_color_default">원래 색상 복원</string>
+    <string name="calendar_colors">캘린더 색상</string>
+    <string name="calendar_compact_month">간결한 월 보기</string>
+    <string name="calendar_create">만들기</string>
+    <string name="calendar_create_event">일정 저장</string>
+    <string name="calendar_dav_account_missing">DAV 계정을 찾을 수 없습니다.</string>
+    <string name="calendar_delete">캘린더 삭제</string>
+    <string name="calendar_delete_body">%1$s 및 일정을 삭제할까요? 이 작업은 취소할 수 없습니다.</string>
+    <string name="calendar_delete_error">캘린더를 삭제하지 못했습니다.</string>
+    <string name="calendar_delete_success">캘린더를 삭제했습니다.</string>
+    <string name="calendar_delete_title">이 캘린더를 삭제할까요?</string>
+    <string name="calendar_edit_event">일정 수정</string>
+    <string name="calendar_edit_external">기기 캘린더 앱에서 수정</string>
+    <string name="calendar_event_count">일정 %1$d개</string>
+    <string name="calendar_event_edit_error">일정을 수정하지 못했습니다: %1$s</string>
+    <string name="calendar_event_end_date">종료 날짜 (YYYY-MM-DD)</string>
+    <string name="calendar_event_end_time">종료 시간 (HH:MM)</string>
+    <string name="calendar_event_invalid_time">날짜와 시간을 확인하고 종료가 시작보다 뒤인지 확인하세요.</string>
+    <string name="calendar_event_location">위치</string>
+    <string name="calendar_event_save_error">일정을 저장하지 못했습니다: %1$s</string>
+    <string name="calendar_event_start_date">시작 날짜 (YYYY-MM-DD)</string>
+    <string name="calendar_event_start_time">시작 시간 (HH:MM)</string>
+    <string name="calendar_event_title">제목</string>
+    <string name="calendar_event_title_required">일정 제목을 입력하세요.</string>
+    <string name="calendar_fetch_logs">캘린더 가져오기 로그 표시</string>
+    <string name="calendar_fetch_logs_summary">캘린더 화면에 DAV 통신 로그를 표시합니다.</string>
+    <string name="calendar_month_year_auto">기기 언어 사용</string>
+    <string name="calendar_month_year_month_first">월 → 년</string>
+    <string name="calendar_month_year_order">월과 년 표시 순서</string>
+    <string name="calendar_month_year_year_first">년 → 월</string>
+    <string name="calendar_new_calendar_name">새 캘린더 이름</string>
+    <string name="calendar_remind">알림 설정</string>
+    <string name="calendar_reminder_cancel">알림 취소</string>
+    <string name="calendar_reminder_channel">일정 알림</string>
+    <string name="calendar_reminder_notification_text">이 일정이 10분 후 시작됩니다.</string>
+    <string name="calendar_reminder_past">일정이 시작된 후에는 알림을 설정할 수 없습니다.</string>
+    <string name="calendar_reminder_permission">일정 알림에는 알림 권한이 필요합니다.</string>
+    <string name="calendar_save_event">변경사항 저장</string>
+    <string name="calendar_selected_count">%1$d개 표시</string>
+    <string name="calendar_settings">캘린더 설정</string>
+    <string name="calendar_settings_summary">보기, 주 시작일, 표시할 캘린더와 색상을 선택합니다.</string>
+    <string name="calendar_show_event_names">월 보기에서 일정 이름 표시</string>
+    <string name="calendar_start_view">기본 보기</string>
+    <string name="calendar_swipe_hint">좌우로 스와이프해 날짜 범위를 변경하세요.</string>
+    <string name="calendar_sync_interval_day">1일</string>
+    <string name="calendar_sync_interval_hour">1시간</string>
+    <string name="calendar_sync_interval_minutes">%1$d분</string>
+    <string name="calendar_sync_interval_six_hours">6시간</string>
+    <string name="calendar_view_auto">자동</string>
+    <string name="calendar_view_day">일</string>
+    <string name="calendar_view_month">월</string>
+    <string name="calendar_view_year">년</string>
+    <string name="calendar_week_start">한 주의 시작</string>
+    <string name="calendar_week_start_monday">월요일</string>
+    <string name="calendar_week_start_sunday">일요일</string>
+    <string name="calendar_week_start_system">시스템 설정</string>
+    <string name="calendar_widget_description">다가오는 일정을 표시하며 홈 화면에서 크기를 조절할 수 있습니다.</string>
+    <string name="calendar_widget_empty">다가오는 일정이 없습니다.</string>
+    <string name="calendar_widget_title">다가오는 일정</string>
+    <string name="compose_choose_contact">연락처 선택</string>
+    <string name="compose_contacts_empty">동기화된 연락처가 없습니다.</string>
+    <string name="compose_contacts_permission">기기 연락처 허용</string>
+    <string name="compose_contacts_syncing">연락처를 불러오는 중…</string>
+    <string name="confirm_before_deleting">삭제 전에 확인</string>
+    <string name="confirm_before_deleting_summary">스와이프로 메시지를 삭제하기 전에 확인합니다.</string>
+    <string name="inbox_all_accounts">모든 계정</string>
+    <string name="onboarding_account_setup">계정 설정 열기</string>
+    <string name="onboarding_add_account">계정 추가</string>
+    <string name="onboarding_back">뒤로</string>
+    <string name="onboarding_calendar_body">기기와 CalDAV 일정을 월, 년, 일 보기와 위젯에서 확인하세요.</string>
+    <string name="onboarding_calendar_title">일정을 한눈에 확인하세요</string>
+    <string name="onboarding_mail_body">여러 메일 계정을 모으고 받은편지함 스와이프로 메시지를 빠르게 정리하세요.</string>
+    <string name="onboarding_mail_title">메일과 캘린더를 한곳에서</string>
+    <string name="onboarding_next">다음</string>
+    <string name="onboarding_page">%1$d / %2$d</string>
+    <string name="onboarding_privacy_body">메일 인증 정보는 안전하게 저장됩니다. 설정에서 계정을 추가해 시작하세요.</string>
+    <string name="onboarding_privacy_title">원하는 설정으로 시작하세요</string>
+    <string name="onboarding_replay">튜토리얼 다시 보기</string>
+    <string name="settings_app_group">앱</string>
+    <string name="settings_app_info">앱 정보</string>
+    <string name="settings_app_info_summary">버전, 개발자, 백그라운드 동작</string>
+    <string name="settings_calendar_group">캘린더</string>
+    <string name="settings_developer_options">개발자 옵션</string>
+    <string name="settings_mail_group">메일</string>
+    <string name="settings_security_category">보안</string>
+    <string name="settings_security_summary">앱 잠금, 링크 보호, 알림 개인정보 보호</string>
+    <string name="settings_test_tools">튜토리얼 및 테스트 도구</string>
+    <string name="settings_test_tools_summary">첫 실행 튜토리얼을 다시 보거나 계정 설정을 엽니다.</string>
+    <string name="shortcut_calendar">캘린더</string>
+    <string name="shortcut_new_email">새 메일</string>
+    <string name="swipe_action_delete">삭제</string>
+    <string name="swipe_action_none">없음</string>
+    <string name="swipe_action_read">읽음 / 안 읽음</string>
+    <string name="swipe_action_star">별표</string>
+    <string name="swipe_left_action">왼쪽 스와이프 동작</string>
+    <string name="swipe_right_action">오른쪽 스와이프 동작</string>
+    <string name="widget_style">위젯 스타일</string>
+    <string name="widget_style_cards">카드</string>
+    <string name="widget_style_compact">간결</string>
+    <string name="widget_style_minimal">미니멀</string>
+    <string name="widget_style_summary">메일과 캘린더 위젯이 이 스타일을 공유하며 색상은 앱 테마를 따릅니다.</string>
+    <string name="account_icon_color">계정 아이콘 색상</string>
+    <string name="account_icon_color_default">기본값</string>
+    <string name="account_icon_color_custom">계정 사용자 지정 색상</string>
+    <string name="account_avatar_select_image">이미지 선택</string>
+    <string name="account_avatar_remove_image">이미지 제거</string>
+    <string name="calendar_syncing">캘린더 동기화 중…</string>
+    <string name="calendar_logs_title">캘린더 가져오기 로그</string>
+    <string name="calendar_logs_empty">로그가 없습니다. 캘린더를 새로고침하세요.</string>
+    <string name="common_close">닫기</string>
+    <string name="common_clear">지우기</string>
+    <string name="external_link_confirm">외부 링크를 여시겠어요?</string>
+    <string name="external_link_insecure">이 링크는 HTTPS를 사용하지 않습니다.</string>
+    <string name="external_link_punycode">이 링크의 도메인에 Punycode가 포함되어 있습니다.</string>
+    <string name="common_open">열기</string>
+    <string name="dav_settings_title">캘린더 및 연락처</string>
+    <string name="dav_settings_summary">HTTPS WebDAV, CalDAV, CardDAV 계정을 관리합니다. 인증 정보는 Android Keystore로 암호화됩니다.</string>
+    <string name="dav_add">DAV 계정 추가</string>
+    <string name="dav_display_name">표시 이름</string>
+    <string name="dav_server_url">HTTPS 서버 URL / Server Address</string>
+    <string name="dav_principal_url">CalDAV Principal URL (Server Path)</string>
+    <string name="dav_principal_hint">Purelymail의 manage/calDavUrl에 표시된 macOS Principal URL을 입력하세요.</string>
+    <string name="dav_server_hint">Server Address와 Principal URL은 https://로 시작해야 합니다. Purelymail 계정 설정의 Principal URL을 그대로 사용하세요.</string>
+    <string name="dav_synced_contacts">동기화된 연락처</string>
+    <string name="security_device_lock_required">앱 잠금을 사용하려면 먼저 기기 화면 잠금을 설정하세요.</string>
+    <string name="security_lock_timeout">백그라운드 전환 후 잠금까지: %1$d초</string>
+    <string name="mail_list_density">메일 목록 밀도</string>
+    <string name="settings_developer_options_summary">개발자 튜토리얼 및 테스트 도구를 엽니다.</string>
+    <string name="swipe_right_drawer_note">오른쪽 스와이프 동작을 설정하면 메일 목록에서 스와이프로 서랍을 열 수 없습니다. 헤더를 사용해 여세요.</string>
+    <string name="inbox_close_drawer">서랍 닫기</string>
+</resources>

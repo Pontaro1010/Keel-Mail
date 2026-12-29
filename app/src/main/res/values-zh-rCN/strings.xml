@@ -1,0 +1,167 @@
+<resources>
+    <string name="keep_alive_boot">设备启动时恢复邮件监控</string><string name="keep_alive_boot_summary">启用后台同步时，在设备重启后启动监控服务。</string><string name="keep_alive_watchdog">定期检查监控服务</string><string name="keep_alive_watchdog_summary">如果 Android 省电策略停止服务，则尝试重新启动。</string>
+    <string name="app_name">Keel Mail</string>
+    <string name="nav_inbox">收件箱</string><string name="nav_calendar">日历</string><string name="nav_settings">设置</string>
+    <string name="settings_title">设置</string><string name="settings_account_category">账户</string><string name="settings_account_summary">账户信息、服务器和备份</string><string name="settings_appearance_category">外观</string><string name="settings_appearance_summary">主题、文字大小和间距</string><string name="settings_receive_category">收件设置</string><string name="settings_receive_summary">同步和后台通知</string><string name="settings_send_category">发件设置</string><string name="settings_send_summary">回复地址、签名和发送确认</string>
+    <string name="appearance_title">外观设置</string><string name="theme_label">主题</string><string name="accent_label">强调色</string><string name="language_label">应用语言</string><string name="accent_blue">蓝色</string><string name="accent_green">绿色</string><string name="accent_purple">紫色</string><string name="accent_amber">琥珀色</string><string name="text_default">默认</string><string name="text_blue">蓝色</string><string name="text_green">绿色</string><string name="text_purple">紫色</string><string name="text_red">红色</string>
+    <string name="theme_system">跟随系统</string><string name="theme_light">浅色</string><string name="theme_dark">深色</string>
+    <string name="language_system">系统默认</string><string name="language_japanese">日语</string><string name="language_english">英语</string><string name="language_chinese">简体中文</string><string name="language_korean">韩语</string><string name="language_spanish">西班牙语</string><string name="language_french">法语</string><string name="language_german">德语</string>
+    <string name="dynamic_colors">使用 Material You 颜色</string><string name="dynamic_colors_summary">Android 12 及以上版本使用壁纸颜色。</string><string name="pure_black">使用纯黑背景</string><string name="pure_black_summary">深色主题使用 OLED 友好的纯黑背景。</string>
+    <string name="list_text_size">列表文字大小</string><string name="subject_text_size">主题文字大小</string><string name="snippet_text_size">发件人图标文字大小</string><string name="timestamp_text_size">日期文字大小</string><string name="message_body_text_size">邮件正文文字大小</string><string name="message_header_text_size">邮件标题文字大小</string><string name="compose_text_size">写信文字大小</string><string name="compose_line_height">写信行高</string><string name="list_spacing">列表行间距</string><string name="list_horizontal_padding">列表左右边距</string><string name="body_padding">正文左右边距</string><string name="avatar_size">发件人图标大小</string>
+    <string name="show_snippet">显示邮件摘要</string><string name="show_snippet_summary">在主题下方显示正文开头。</string><string name="show_avatar">显示发件人图标</string><string name="show_avatar_summary">关闭后可在收件箱显示更多内容。</string><string name="show_sender_email">在姓名下显示发件人地址</string><string name="show_sender_email_summary">存在姓名时也显示电子邮件地址。</string><string name="show_received_date">显示收件时间</string><string name="show_received_date_summary">在每行右侧显示收件时间。</string><string name="show_dividers">显示分隔线</string><string name="show_dividers_summary">在邮件行之间显示细线。</string><string name="newest_first">最新邮件优先</string><string name="newest_first_summary">关闭后从较旧邮件开始显示。</string><string name="compose_text_color">写信文字颜色</string>
+    <string name="mail_receive_title">收件设置</string><string name="sync_on_launch">启动应用时同步</string><string name="sync_on_launch_summary">启动 Keel Mail 时从账户获取邮件。</string><string name="idle_enabled">后台监视新邮件</string><string name="idle_enabled_summary">使用 IMAP IDLE。Android 省电限制可能会停止它。</string><string name="sync_all_folders">后台同步所有文件夹</string><string name="sync_all_folders_summary">关闭后仅同步收件箱。</string><string name="new_mail_notifications">显示新邮件通知</string><string name="new_mail_notifications_summary">IMAP IDLE 同步到新邮件时发送通知。</string><string name="mark_read_on_open">打开邮件时标记为已读</string><string name="mark_read_on_open_summary">同时更新邮件服务器上的已读状态。</string><string name="auto_load_remote_images">自动加载普通远程图片</string><string name="auto_load_remote_images_summary">跟踪图片仍需确认后加载。</string>
+    <string name="mail_send_title">发件设置</string><string name="reply_from_to">回复时使用收到邮件的 To 地址</string><string name="reply_from_to_summary">关闭后使用账户默认地址。</string><string name="prefer_reply_to">回复时优先使用 Reply-To</string><string name="prefer_reply_to_summary">邮件包含 Reply-To 标头时使用它。</string><string name="confirm_send">发送前确认</string><string name="confirm_send_summary">发送回复或新邮件前显示确认。</string><string name="include_signature_reply">在回复中添加签名</string><string name="include_signature_reply_summary">在回复正文中插入已设置的签名。</string><string name="quote_original">引用原邮件</string><string name="quote_original_summary">在回复下方添加收到的文本内容。</string><string name="default_cc">默认抄送</string><string name="default_bcc">默认密送</string><string name="multiple_addresses_hint">多个地址请用逗号分隔。</string><string name="signature_label">邮件签名</string><string name="save_send_settings">保存发件设置</string>
+    <string name="calendar_permission_title">日历访问权限</string><string name="calendar_permission_body">显示此设备已同步的 Google、Exchange 等日历。</string><string name="calendar_allow">允许访问日历</string><string name="calendar_today">今天</string><string name="calendar_add_event">添加日程</string><string name="calendar_no_events">当天没有日程</string><string name="calendar_no_calendars">设备上没有已同步的日历</string><string name="calendar_error">无法加载日历</string><string name="calendar_all">所有日历</string><string name="calendar_all_day">全天</string><string name="calendar_no_app">找不到日历应用。</string><string name="calendar_no_access">无法访问日历。</string><string name="calendar_previous_month">上个月</string><string name="calendar_next_month">下个月</string><string name="calendar_refresh">刷新日历</string><string name="widget_title">最新邮件</string><string name="widget_no_messages">没有邮件</string><string name="widget_refresh">刷新邮件</string><string name="widget_description">显示最近的邮件。</string>
+    <string name="compose_title">新邮件</string><string name="compose_cancel">取消</string><string name="compose_send">发送</string><string name="compose_sending">正在发送…</string><string name="compose_preparing">准备中…</string><string name="compose_from">发件人</string><string name="compose_to">收件人</string><string name="compose_cc">抄送</string><string name="compose_bcc">密送</string><string name="compose_subject">主题</string><string name="compose_body">正文</string><string name="compose_add_cc_bcc">添加抄送/密送</string><string name="compose_attachment">附件</string><string name="compose_attachment_count">%1$d 个</string><string name="compose_attachment_permission_error">没有访问附件的权限。</string><string name="compose_attachment_read_error">无法读取附件。</string><string name="compose_attachment_size_error">附件总大小不得超过 20 MiB，单个文件不得超过 10 MiB。</string><string name="compose_attachment_open_error">无法打开附件：%1$s</string><string name="compose_confirmation_title">发送此邮件？</string><string name="compose_confirmation_body">请在发送前确认收件人和邮件内容。</string><string name="compose_no_account">请先在设置中添加邮件账户。</string><string name="compose_account">发件账户：%1$s</string><string name="compose_input_hint">输入</string>
+    <string name="inbox_search">搜索邮件</string><string name="inbox_folder">文件夹</string><string name="inbox_empty_title">暂无邮件</string><string name="inbox_empty_body">添加账户并同步后，邮件会显示在这里。</string><string name="inbox_no_results">没有匹配的邮件</string><string name="inbox_received">收件箱</string>
+    <string name="inbox_close_search">关闭搜索</string><string name="inbox_no_subject">（无主题）</string>
+    <string name="message_back">返回收件箱</string><string name="message_title">邮件</string><string name="message_mark_read">标记为已读</string><string name="message_mark_unread">标记为未读</string><string name="message_delete">删除邮件</string><string name="message_reply_title">回复</string><string name="message_account_missing">找不到此邮件对应的账户设置。</string><string name="message_to">收件人：%1$s</string><string name="message_reply_sent">回复已发送。</string><string name="message_show_external_images">显示外部图片</string><string name="message_show_tracker_images">显示跟踪图片</string><string name="message_refreshing_recipient">正在确认收件地址</string><string name="message_reply_action">回复</string><string name="message_reply_confirm_title">发送回复？</string><string name="message_reply_confirm_body">将发送已输入的内容。</string><string name="message_delete_confirm_title">删除此邮件？</string><string name="message_delete_confirm_body">邮件将被标记为已删除并从收件箱移除。</string><string name="message_external_images_title">加载外部图片？</string><string name="message_external_images_body">加载图片可能会向外部服务器发送连接信息。跟踪图片仍需单独确认。</string><string name="message_tracker_images_title">加载跟踪图片？</string><string name="message_tracker_images_body">跟踪像素可能会发送邮件打开时间和连接信息。</string><string name="message_load_images">加载</string><string name="message_delete_action">删除</string><string name="message_unknown">未知</string><string name="html_no_browser">没有可用于打开此链接的浏览器。</string><string name="html_no_permission">没有打开此链接的权限。</string><string name="calendar_untitled">（无标题）</string>
+    <string name="reply_original_header">--- 原邮件 ---</string>
+    <string name="settings_back">返回设置</string><string name="account_backup_title">账户备份</string><string name="account_backup_description">使用密码短语加密保存账户设置和密码，不包含邮件正文。</string><string name="account_export">导出</string><string name="account_import">导入</string><string name="account_syncing">同步中…</string><string name="account_sync_all">同步所有文件夹</string><string name="account_delete">删除账户</string><string name="account_add">添加账户</string><string name="account_email">电子邮件地址</string><string name="account_display_name">显示名称</string><string name="account_username">登录用户名</string><string name="account_username_hint">大多数邮件服务商要求输入完整邮箱地址作为用户名。</string><string name="account_password">密码 / 应用专用密码</string><string name="account_gmail_password_hint">启用两步验证的 Gmail 请使用 Google 应用专用密码。密码每四位之间的空格也可识别。</string><string name="account_imap_receive">IMAP 收件</string><string name="account_imap_host">IMAP 主机</string><string name="account_imap_port">IMAP 端口</string><string name="account_smtp_send">SMTP 发件</string><string name="account_smtp_host">SMTP 主机</string><string name="account_smtp_port">SMTP 端口</string><string name="account_encryption_hint">请使用邮件服务商推荐的端口。不允许未加密连接。</string><string name="account_invalid_ports">请输入 1 至 65535 之间的数字作为 IMAP 和 SMTP 端口。</string><string name="account_saving">正在保存…</string><string name="account_save">保存账户</string><string name="account_backup_export_title">加密备份</string><string name="account_backup_import_title">恢复备份</string><string name="account_passphrase_help">请输入至少 8 个字符的密码短语。恢复备份时需要再次输入。</string><string name="account_passphrase">密码短语</string><string name="account_passphrase_short">请输入至少 8 个字符。</string><string name="account_choose_export">选择保存位置</string><string name="account_choose_import">选择文件</string><string name="account_backup_created">已加密保存账户设置。</string><string name="account_backup_export_error">无法保存备份。</string><string name="account_backup_imported">已导入 %1$d 个账户设置，现有邮件未更改。</string><string name="account_backup_import_error">无法导入备份。</string><string name="account_backup_bad_passphrase">密码短语错误或备份已损坏。</string><string name="account_backup_access_error">没有访问备份文件的权限。</string><string name="account_backup_security_error">无法安全读取凭据：%1$s</string><string name="account_backup_invalid_error">请检查备份内容。</string><string name="account_backup_open_error">无法打开备份文件。</string><string name="account_backup_too_large">备份文件过大。</string><string name="account_cancel">取消</string>
+    <string name="sync_wake_lock">同步时保持 CPU 运行</string><string name="sync_wake_lock_summary">同步期间暂时持有唤醒锁，并在完成后释放。</string>
+    <string name="app_info_battery">电池优化</string>
+    <string name="app_info_battery_action">更改设置</string>
+    <string name="app_info_battery_body">将此应用设为“不受限制”有助于保持后台同步。操作系统仍可能停止应用。</string>
+    <string name="app_info_battery_unrestricted">不受限制</string>
+    <string name="app_info_developer">开发者</string>
+    <string name="app_info_version">版本</string>
+    <string name="calendar_accounts_category">日历和联系人账户</string>
+    <string name="calendar_accounts_summary">管理 CalDAV、CardDAV 和 WebDAV 账户。</string>
+    <string name="calendar_add_calendar">添加日历</string>
+    <string name="calendar_add_custom_color">添加颜色</string>
+    <string name="calendar_background_sync">后台日历同步</string>
+    <string name="calendar_background_sync_enabled">启用后台同步</string>
+    <string name="calendar_background_sync_summary">CalDAV 没有 IMAP IDLE 那样通用的即时推送方式，因此 Android 会定期同步。省电模式可能会延迟同步。</string>
+    <string name="calendar_choose_calendars">要显示的日历</string>
+    <string name="calendar_choose_event_calendar">目标日历</string>
+    <string name="calendar_color_default">恢复原始颜色</string>
+    <string name="calendar_colors">日历颜色</string>
+    <string name="calendar_compact_month">紧凑月视图</string>
+    <string name="calendar_create">创建</string>
+    <string name="calendar_create_event">保存日程</string>
+    <string name="calendar_dav_account_missing">找不到 DAV 账户。</string>
+    <string name="calendar_delete">删除日历</string>
+    <string name="calendar_delete_body">删除 %1$s 及其日程？此操作无法撤销。</string>
+    <string name="calendar_delete_error">无法删除日历。</string>
+    <string name="calendar_delete_success">日历已删除。</string>
+    <string name="calendar_delete_title">删除此日历？</string>
+    <string name="calendar_edit_event">编辑日程</string>
+    <string name="calendar_edit_external">在设备日历应用中编辑</string>
+    <string name="calendar_event_count">%1$d 个日程</string>
+    <string name="calendar_event_edit_error">无法更新日程：%1$s</string>
+    <string name="calendar_event_end_date">结束日期 (YYYY-MM-DD)</string>
+    <string name="calendar_event_end_time">结束时间 (HH:MM)</string>
+    <string name="calendar_event_invalid_time">请检查日期、时间，并确认结束时间晚于开始时间。</string>
+    <string name="calendar_event_location">地点</string>
+    <string name="calendar_event_save_error">无法保存日程：%1$s</string>
+    <string name="calendar_event_start_date">开始日期 (YYYY-MM-DD)</string>
+    <string name="calendar_event_start_time">开始时间 (HH:MM)</string>
+    <string name="calendar_event_title">标题</string>
+    <string name="calendar_event_title_required">请输入日程标题。</string>
+    <string name="calendar_fetch_logs">显示日历获取日志</string>
+    <string name="calendar_fetch_logs_summary">在日历页面显示 DAV 通信日志。</string>
+    <string name="calendar_month_year_auto">使用设备语言</string>
+    <string name="calendar_month_year_month_first">月 → 年</string>
+    <string name="calendar_month_year_order">月份和年份顺序</string>
+    <string name="calendar_month_year_year_first">年 → 月</string>
+    <string name="calendar_new_calendar_name">新日历名称</string>
+    <string name="calendar_remind">提醒</string>
+    <string name="calendar_reminder_cancel">取消提醒</string>
+    <string name="calendar_reminder_channel">日程提醒</string>
+    <string name="calendar_reminder_notification_text">此日程将在 10 分钟后开始。</string>
+    <string name="calendar_reminder_past">日程开始后无法设置提醒。</string>
+    <string name="calendar_reminder_permission">日程提醒需要通知权限。</string>
+    <string name="calendar_save_event">保存更改</string>
+    <string name="calendar_selected_count">显示 %1$d 个</string>
+    <string name="calendar_settings">日历设置</string>
+    <string name="calendar_settings_summary">选择视图、每周起始日、要显示的日历和颜色。</string>
+    <string name="calendar_show_event_names">在月视图中显示日程名称</string>
+    <string name="calendar_start_view">默认视图</string>
+    <string name="calendar_swipe_hint">向左或向右滑动以更改日期范围</string>
+    <string name="calendar_sync_interval_day">1 天</string>
+    <string name="calendar_sync_interval_hour">1 小时</string>
+    <string name="calendar_sync_interval_minutes">%1$d 分钟</string>
+    <string name="calendar_sync_interval_six_hours">6 小时</string>
+    <string name="calendar_view_auto">自动</string>
+    <string name="calendar_view_day">日</string>
+    <string name="calendar_view_month">月</string>
+    <string name="calendar_view_year">年</string>
+    <string name="calendar_week_start">每周起始日</string>
+    <string name="calendar_week_start_monday">星期一</string>
+    <string name="calendar_week_start_sunday">星期日</string>
+    <string name="calendar_week_start_system">系统</string>
+    <string name="calendar_widget_description">显示即将到来的日程，可在主屏幕上调整大小。</string>
+    <string name="calendar_widget_empty">没有即将到来的日程</string>
+    <string name="calendar_widget_title">即将到来的日程</string>
+    <string name="compose_choose_contact">选择联系人</string>
+    <string name="compose_contacts_empty">没有已同步的联系人</string>
+    <string name="compose_contacts_permission">允许访问设备联系人</string>
+    <string name="compose_contacts_syncing">正在加载联系人…</string>
+    <string name="confirm_before_deleting">删除前确认</string>
+    <string name="confirm_before_deleting_summary">通过滑动删除邮件前显示确认。</string>
+    <string name="inbox_all_accounts">所有账户</string>
+    <string name="onboarding_account_setup">打开账户设置</string>
+    <string name="onboarding_add_account">添加账户</string>
+    <string name="onboarding_back">返回</string>
+    <string name="onboarding_calendar_body">按月、年或日查看设备和 CalDAV 日程，也可使用小组件。</string>
+    <string name="onboarding_calendar_title">随时查看你的计划</string>
+    <string name="onboarding_mail_body">汇总多个邮箱账户，并通过收件箱滑动操作快速整理邮件。</string>
+    <string name="onboarding_mail_title">邮件和日历，一处管理</string>
+    <string name="onboarding_next">下一步</string>
+    <string name="onboarding_page">%1$d / %2$d</string>
+    <string name="onboarding_privacy_body">邮件凭据会安全保存。请在设置中添加账户以开始使用。</string>
+    <string name="onboarding_privacy_title">从你的偏好开始</string>
+    <string name="onboarding_replay">重新播放教程</string>
+    <string name="settings_app_group">应用</string>
+    <string name="settings_app_info">应用信息</string>
+    <string name="settings_app_info_summary">版本、开发者和后台运行</string>
+    <string name="settings_calendar_group">日历</string>
+    <string name="settings_developer_options">开发者选项</string>
+    <string name="settings_mail_group">邮件</string>
+    <string name="settings_security_category">安全</string>
+    <string name="settings_security_summary">应用锁、链接保护和通知隐私。</string>
+    <string name="settings_test_tools">教程和测试工具</string>
+    <string name="settings_test_tools_summary">重新播放首次使用教程或打开账户设置。</string>
+    <string name="shortcut_calendar">日历</string>
+    <string name="shortcut_new_email">新邮件</string>
+    <string name="swipe_action_delete">删除</string>
+    <string name="swipe_action_none">无</string>
+    <string name="swipe_action_read">已读 / 未读</string>
+    <string name="swipe_action_star">加星标</string>
+    <string name="swipe_left_action">左滑操作</string>
+    <string name="swipe_right_action">右滑操作</string>
+    <string name="widget_style">小组件样式</string>
+    <string name="widget_style_cards">卡片</string>
+    <string name="widget_style_compact">紧凑</string>
+    <string name="widget_style_minimal">简洁</string>
+    <string name="widget_style_summary">邮件和日历小组件共用此样式，颜色跟随应用主题。</string>
+    <string name="account_icon_color">账户图标颜色</string>
+    <string name="account_icon_color_default">默认</string>
+    <string name="account_icon_color_custom">自定义账户颜色</string>
+    <string name="account_avatar_select_image">选择图片</string>
+    <string name="account_avatar_remove_image">移除图片</string>
+    <string name="calendar_syncing">正在同步日历…</string>
+    <string name="calendar_logs_title">日历获取日志</string>
+    <string name="calendar_logs_empty">暂无日志。请刷新日历。</string>
+    <string name="common_close">关闭</string>
+    <string name="common_clear">清除</string>
+    <string name="external_link_confirm">要打开外部链接吗？</string>
+    <string name="external_link_insecure">此链接未使用 HTTPS。</string>
+    <string name="external_link_punycode">此链接的域名包含 Punycode。</string>
+    <string name="common_open">打开</string>
+    <string name="dav_settings_title">日历和联系人</string>
+    <string name="dav_settings_summary">管理 HTTPS WebDAV、CalDAV 和 CardDAV 账户。凭据使用 Android Keystore 加密保存。</string>
+    <string name="dav_add">添加 DAV 账户</string>
+    <string name="dav_display_name">显示名称</string>
+    <string name="dav_server_url">HTTPS 服务器 URL / Server Address</string>
+    <string name="dav_principal_url">CalDAV Principal URL (Server Path)</string>
+    <string name="dav_principal_hint">请输入 Purelymail 在 manage/calDavUrl 中显示的 macOS Principal URL。</string>
+    <string name="dav_server_hint">Server Address 和 Principal URL 必须以 https:// 开头。请使用 Purelymail 账户设置中显示的完整 Principal URL。</string>
+    <string name="dav_synced_contacts">已同步的联系人</string>
+    <string name="security_device_lock_required">启用应用锁前，请先设置设备屏幕锁定。</string>
+    <string name="security_lock_timeout">切换到后台后锁定：%1$d 秒</string>
+    <string name="mail_list_density">邮件列表密度</string>
+    <string name="settings_developer_options_summary">打开开发者教程和测试工具。</string>
+    <string name="swipe_right_drawer_note">设置右滑操作后，在邮件列表中右滑不会打开抽屉。请通过标题栏打开。</string>
+    <string name="inbox_close_drawer">关闭抽屉</string>
+</resources>
