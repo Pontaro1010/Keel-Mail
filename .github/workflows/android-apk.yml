@@ -165,25 +165,30 @@ jobs:
             NOTE_EN="⚠️ This is a debug-signed APK (signing secrets are not configured). It is not an official distribution build."
           fi
           {
-            echo "## Keel Mail $TAG - メール＆予定表 / Mail & Calendar"
+            echo "## Keel Mail $TAG"
             echo ""
             echo "$NOTE_JA"
             echo ""
+            echo "- APK: \`Keel-Mail-${TAG}-${{ steps.apk.outputs.kind }}.apk\`"
+            echo "- チェックサム: \`SHA256SUMS.txt\`"
+            echo "- Android 8.0 (API 26) 以降"
+            echo ""
+            echo "---"
+            echo ""
             echo "$NOTE_EN"
             echo ""
-            echo "- APK: \`Keel-Mail-${TAG}-${{ steps.apk.outputs.kind }}.apk\`"
-            echo "- チェックサム / Checksum: \`SHA256SUMS.txt\`"
-            echo "- Android 8.0 (API 26) 以降 / Android 8.0 (API 26) or later"
+            echo "- Checksum: \`SHA256SUMS.txt\`"
+            echo "- Android 8.0 (API 26) or later"
           } > release-notes.md
           EXTRA=""
           if [ "${{ inputs.prerelease }}" = "true" ]; then EXTRA="--prerelease"; fi
           case "$TAG" in *-*) EXTRA="--prerelease" ;; esac
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" dist/*.apk dist/SHA256SUMS.txt --clobber
-                      gh release edit "$TAG" --title "Keel Mail $TAG - メール＆予定表 / Mail & Calendar" --notes-file release-notes.md
+                      gh release edit "$TAG" --title "Keel Mail $TAG" --notes-file release-notes.md
           else
             gh release create "$TAG" dist/*.apk dist/SHA256SUMS.txt \
-              --title "Keel Mail $TAG - メール＆予定表 / Mail & Calendar" \
+              --title "Keel Mail $TAG" \
               --notes-file release-notes.md \
               --target "${{ github.sha }}" $EXTRA
           fi
