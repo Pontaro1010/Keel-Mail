@@ -165,7 +165,7 @@ jobs:
             NOTE_EN="⚠️ This is a debug-signed APK (signing secrets are not configured). It is not an official distribution build."
           fi
           {
-            echo "## Keel-Mail $TAG"
+            echo "## Keel Mail $TAG - メール＆予定表 / Mail & Calendar"
             echo ""
             echo "$NOTE_JA"
             echo ""
@@ -180,9 +180,10 @@ jobs:
           case "$TAG" in *-*) EXTRA="--prerelease" ;; esac
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" dist/*.apk dist/SHA256SUMS.txt --clobber
+                      gh release edit "$TAG" --title "Keel Mail $TAG - メール＆予定表 / Mail & Calendar"
           else
             gh release create "$TAG" dist/*.apk dist/SHA256SUMS.txt \
-              --title "Keel-Mail $TAG" \
+              --title "Keel Mail $TAG - メール＆予定表 / Mail & Calendar" \
               --notes-file release-notes.md \
               --target "${{ github.sha }}" $EXTRA
           fi
