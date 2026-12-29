@@ -1,31 +1,50 @@
 name: Android APK
 
 # v* タグの push で APK をビルドし、GitHub Release に添付します。
+# Pushing a v* tag builds the APK and attaches it to a GitHub Release.
 # 手動実行 (workflow_dispatch) では、タグ欄を空にすると Artifact のみ、
 # v0.2.0 のようなタグを指定すると Release も作成します。
+# Manual runs (workflow_dispatch) create only an artifact when the tag is
+# empty, and also create a Release when a tag such as v0.2.0 is given.
 # main への push / Pull Request ではビルド確認 (Artifact のみ) を行います。
+# Pushes to main and pull requests only verify the build (artifact only).
 #
 # 署名付き release APK にするには、リポジトリの
 # Settings > Secrets and variables > Actions に以下を登録してください:
-#   ANDROID_KEYSTORE_BASE64   : keystore ファイルを base64 化した文字列
-#   ANDROID_KEYSTORE_PASSWORD : keystore のパスワード
-#   ANDROID_KEY_ALIAS         : 鍵のエイリアス
-#   ANDROID_KEY_PASSWORD      : 鍵のパスワード
-# 未登録の場合は debug 署名 APK をビルドします (Release ノートに明記されます)。
+# To build a signed release APK, add these repository secrets under
+# Settings > Secrets and variables > Actions:
+#   ANDROID_KEYSTORE_BASE64   : base64 化した keystore / base64-encoded keystore
+#   ANDROID_KEYSTORE_PASSWORD : keystore パスワード / keystore password
+#   ANDROID_KEY_ALIAS         : 鍵エイリアス / key alias
+#   ANDROID_KEY_PASSWORD      : 鍵パスワード / key password
+# 未登録の場合は debug 署名 APK をビルドします (Release ノートに明記)。
+# Without them, a debug-signed APK is built (noted in the release notes).
 
 on:
   push:
     branches: [main]
     tags: ['v*']
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/pull_request_template.md'
+      - '.gitignore'
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/pull_request_template.md'
+      - '.gitignore'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release タグ (例: v0.2.0)。空欄なら Artifact のみ作成'
+        description: 'Release タグ / Release tag (e.g. v0.2.0; empty = artifact only)'
         required: false
         type: string
       prerelease:
-        description: 'プレリリースとして公開する'
+        description: 'プレリリースとして公開 / Publish as a prerelease'
         required: false
         type: boolean
         default: false
@@ -87,10 +106,10 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
             echo "signed=true" >> "$GITHUB_OUTPUT"
-            echo "署名付き release APK をビルドします"
+            echo "署名付き release APK をビルドします / Building a signed release APK"
           else
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "署名用シークレット未登録のため debug 署名 APK をビルドします"
+            echo "署名用シークレット未登録のため debug 署名 APK をビルドします / No signing secrets; building a debug-signed APK"
           fi
 
       - name: Build APK
@@ -139,18 +158,22 @@ jobs:
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
           if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            NOTE="署名付き release APK です。"
+            NOTE_JA="署名付き release APK です。"
+            NOTE_EN="This is a signed release APK."
           else
-            NOTE="⚠️ debug 署名 APK です (署名用シークレット未登録)。正式配布用ではありません。"
+            NOTE_JA="⚠️ debug 署名 APK です (署名用シークレット未登録)。正式配布用ではありません。"
+            NOTE_EN="⚠️ This is a debug-signed APK (signing secrets are not configured). It is not an official distribution build."
           fi
           {
             echo "## Keel-Mail $TAG"
             echo ""
-            echo "$NOTE"
+            echo "$NOTE_JA"
+            echo ""
+            echo "$NOTE_EN"
             echo ""
             echo "- APK: \`Keel-Mail-${TAG}-${{ steps.apk.outputs.kind }}.apk\`"
-            echo "- チェックサム: \`SHA256SUMS.txt\`"
-            echo "- Android 8.0 (API 26) 以降"
+            echo "- チェックサム / Checksum: \`SHA256SUMS.txt\`"
+            echo "- Android 8.0 (API 26) 以降 / Android 8.0 (API 26) or later"
           } > release-notes.md
           EXTRA=""
           if [ "${{ inputs.prerelease }}" = "true" ]; then EXTRA="--prerelease"; fi
