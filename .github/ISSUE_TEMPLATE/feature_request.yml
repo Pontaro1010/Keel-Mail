@@ -1,21 +1,21 @@
-name: 機能要望
-description: 新機能や改善を提案する
+name: 機能要望 / Feature request
+description: 新機能や改善を提案する / Suggest a new feature or improvement
 title: '[Feature] '
 labels: [enhancement]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: 解決したい課題
+      label: 解決したい課題 / Problem to solve
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: 提案する機能
+      label: 提案する機能 / Proposed feature
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: 代替案 (任意)
+      label: 代替案 (任意) / Alternatives (optional)
