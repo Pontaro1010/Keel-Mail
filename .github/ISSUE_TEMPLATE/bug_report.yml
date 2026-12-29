@@ -1,5 +1,5 @@
-name: バグ報告
-description: 不具合を報告する
+name: バグ報告 / Bug report
+description: 不具合を報告する / Report a bug
 title: '[Bug] '
 labels: [bug]
 body:
@@ -7,39 +7,40 @@ body:
     attributes:
       value: |
         ⚠️ メールアドレス、パスワード、メール本文などの個人情報・認証情報は書かないでください。
+        ⚠️ Do not include personal information or credentials such as email addresses, passwords, or message contents.
   - type: textarea
     id: description
     attributes:
-      label: バグの内容
-      description: 何が起きたか
+      label: バグの内容 / Description
+      description: 何が起きたか / What happened?
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: 再現手順
+      label: 再現手順 / Steps to reproduce
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: 期待する動作
+      label: 期待する動作 / Expected behavior
   - type: input
     id: version
     attributes:
-      label: アプリのバージョン
-      placeholder: '例: v0.1.0'
+      label: アプリのバージョン / App version
+      placeholder: '例 / e.g. v0.1.0'
     validations:
       required: true
   - type: input
     id: device
     attributes:
-      label: 端末 / Android バージョン
-      placeholder: '例: Pixel 9 / Android 16'
+      label: 端末 / Android バージョン / Device / Android version
+      placeholder: '例 / e.g. Pixel 9 / Android 16'
     validations:
       required: true
   - type: textarea
     id: logs
     attributes:
-      label: ログ (任意、マスク済みのもの)
+      label: ログ (任意、マスク済みのもの) / Logs (optional, redacted)
       render: shell
