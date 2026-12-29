@@ -43,22 +43,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android platform 37
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-37" || true
+          SDKMANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager || true)"; fi
+          echo "sdkmanager: $SDKMANAGER"
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null || true
+            "$SDKMANAGER" "platforms;android-37" || true
+          fi
 
       - name: Determine tag and version
         id: meta
@@ -124,7 +126,7 @@ jobs:
           echo "kind=$KIND" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: Keel-Mail-APK
           path: dist/
@@ -148,7 +150,7 @@ jobs:
             echo ""
             echo "- APK: \`Keel-Mail-${TAG}-${{ steps.apk.outputs.kind }}.apk\`"
             echo "- チェックサム: \`SHA256SUMS.txt\`"
-            echo "- Android 9 (API 28) 以降"
+            echo "- Android 8.0 (API 26) 以降"
           } > release-notes.md
           EXTRA=""
           if [ "${{ inputs.prerelease }}" = "true" ]; then EXTRA="--prerelease"; fi
