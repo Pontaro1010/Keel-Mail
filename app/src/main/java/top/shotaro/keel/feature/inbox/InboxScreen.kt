@@ -116,7 +116,6 @@ fun InboxScreen(
     viewModel: InboxViewModel,
     folders: List<MailboxChoice>,
     isRefreshing: Boolean,
-    syncStatus: String?,
     syncError: String?,
     onRefresh: () -> Unit,
     onFolderSelected: (MailboxChoice) -> Unit,
@@ -189,7 +188,7 @@ fun InboxScreen(
                         accounts.forEach { account ->
                             AccountSwitcherIcon(
                                 account = account,
-                                label = account.emailAddress,
+                                label = account.drawerName.ifBlank { account.emailAddress },
                                 isSelected = state.selectedAccountId == account.id,
                                 onClick = {
                                     val choices = accountMailboxChoices(folders, account.id)
@@ -260,7 +259,7 @@ fun InboxScreen(
                     Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.inbox_search))
                 }
             }
-            if (selectedFolder?.role == MailFolderRole.INBOX) BatteryOptimizationNotice()
+            BatteryOptimizationNotice()
             if (isSearchExpanded) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -288,14 +287,6 @@ fun InboxScreen(
                     it,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            syncStatus?.let {
-                Text(
-                    it,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -709,7 +700,7 @@ private fun AccountSwitcherIcon(
             } else if (account == null) {
                 Icon(Icons.Filled.AllInbox, contentDescription = label)
             } else {
-                Text(label.firstOrNull()?.uppercase() ?: "?", style = MaterialTheme.typography.titleMedium)
+                Text(label.trim().firstOrNull()?.uppercase() ?: "?", style = MaterialTheme.typography.titleMedium)
             }
         }
     }

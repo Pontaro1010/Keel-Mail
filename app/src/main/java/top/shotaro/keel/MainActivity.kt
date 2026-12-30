@@ -340,11 +340,18 @@ fun KeelMailApp(
     val inboxState by inboxViewModel.uiState.collectAsState()
     val accounts = settingsState.accounts
     val accountIds = accounts.map { it.id }
-    LaunchedEffect(accountIds, mailBehaviorSettings.syncOnLaunch) {
-        syncViewModel.retainAccounts(accountIds.toSet())
+    var knownAccountIds by remember { mutableStateOf<Set<String>?>(null) }
+    LaunchedEffect(accountIds, settingsState.hasLoadedAccounts, mailBehaviorSettings.syncOnLaunch) {
+        if (!settingsState.hasLoadedAccounts) return@LaunchedEffect
+        val currentAccountIds = accountIds.toSet()
+        val newAccountIds = knownAccountIds?.let { currentAccountIds - it }.orEmpty()
+        knownAccountIds = currentAccountIds
+        syncViewModel.retainAccounts(currentAccountIds)
         accounts.forEach { account ->
             syncViewModel.discoverMailboxes(account.id)
-            if (mailBehaviorSettings.syncOnLaunch) {
+            if (account.id in newAccountIds) {
+                syncViewModel.syncForBackground(account.id, includeAllFolders = true)
+            } else if (mailBehaviorSettings.syncOnLaunch) {
                 syncViewModel.syncForBackground(account.id, mailBehaviorSettings.syncAllFoldersInBackground)
             }
         }
@@ -478,7 +485,6 @@ fun KeelMailApp(
                         viewModel = inboxViewModel,
                         folders = syncState.mailboxChoices,
                         isRefreshing = syncState.syncingAccountIds.isNotEmpty(),
-                        syncStatus = syncState.statusMessage,
                         syncError = syncState.errorMessage,
                         onRefresh = {
                             val folder = syncState.mailboxChoices.firstOrNull {

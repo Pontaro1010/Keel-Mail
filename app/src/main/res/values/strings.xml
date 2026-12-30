@@ -157,7 +157,7 @@
     <string name="confirm_before_deleting_summary">スワイプ削除の前に確認画面を表示します。</string>
     <string name="settings_test_tools">テスト・チュートリアル</string>
     <string name="settings_test_tools_summary">初回画面の再表示やアカウント追加画面のテストを行います。</string>
-    <string name="settings_developer_options">開発者オプション</string>
+    <string name="settings_developer_options">開発者設定</string>
     <string name="calendar_fetch_logs">カレンダー取得ログを表示</string>
     <string name="calendar_fetch_logs_summary">DAVカレンダーの通信ログをカレンダー画面に表示します。</string>
     <string name="calendar_month_year_order">年月の表示順</string>
@@ -290,6 +290,15 @@
     <string name="settings_back">設定に戻る</string>
     <string name="account_backup_title">アカウントのバックアップ</string>
     <string name="account_backup_description">メールアカウント、DAV アカウント、アプリ設定をパスフレーズで暗号化します。メール本文は含みません。</string>
+    <string name="account_registered_title">登録済みアカウント</string>
+    <string name="account_drawer_name">ドロワー表示名</string>
+    <string name="account_drawer_name_hint">先頭の文字をアイコンに表示します。空欄の場合はメールアドレスを使います。</string>
+    <string name="mail_receive_section_sync">同期</string>
+    <string name="mail_receive_section_display">メールの表示と操作</string>
+    <string name="settings_background_sync">バックグラウンド同期</string>
+    <string name="settings_advanced">詳細設定</string>
+    <string name="settings_close_details">閉じる</string>
+    <string name="settings_show_details">詳細</string>
     <string name="account_export">エクスポート</string><string name="account_import">インポート</string>
     <string name="account_syncing">同期中…</string><string name="account_sync_all">全フォルダーを同期</string>
     <string name="account_delete">アカウントを削除</string><string name="account_add">アカウントを追加</string>
@@ -297,7 +306,6 @@
     <string name="account_username">ログインユーザー名</string>
     <string name="account_username_hint">多くのメール事業者ではメールアドレス全体を入力します。</string>
     <string name="account_password">パスワード / アプリパスワード</string>
-    <string name="account_gmail_password_hint">2段階認証が有効なGmailではGoogleアプリパスワードを使用してください。4文字ごとの空白つきで貼り付けても認識します。</string>
     <string name="account_imap_receive">IMAP受信</string><string name="account_imap_host">IMAPホスト</string><string name="account_imap_port">IMAPポート</string>
     <string name="account_smtp_send">SMTP送信</string><string name="account_smtp_host">SMTPホスト</string><string name="account_smtp_port">SMTPポート</string>
     <string name="account_encryption_hint">ポート番号はメール事業者の案内に従ってください。暗号化なしの接続は許可しません。</string>
@@ -348,4 +356,8 @@
     <string name="mail_list_density">メール一覧の密度</string>
     <string name="settings_developer_options_summary">開発者向けのチュートリアルとテスト機能を開きます。</string>
     <string name="swipe_right_drawer_note">右スワイプに操作を設定すると、メール一覧上ではドロワーを開けません。ドロワーはヘッダーから開けます。</string>
+    <string name="account_test_and_save">接続テストして保存</string>
+    <string name="account_testing_connection">接続テスト中…</string>
+    <string name="settings_developer_options_enabled">開発者設定がオンになりました</string>
+    <string name="account_sign_in_gmail_test">Gmailでサインイン（テスト用）</string>
 </resources>

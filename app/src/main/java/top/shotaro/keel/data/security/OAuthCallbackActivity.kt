@@ -49,8 +49,9 @@ class OAuthCallbackActivity : Activity() {
         authService = AuthorizationService(this)
         authService?.performTokenRequest(response.createTokenExchangeRequest()) { tokenResponse, tokenError ->
             if (tokenResponse == null) {
-                setResult(RESULT_CANCELED, Intent().putExtra(EXTRA_ERROR, tokenError?.errorDescription ?: "Token exchange failed."))
-                finish()
+                val detail = tokenError?.errorDescription ?: "Token exchange failed."
+                Toast.makeText(applicationContext, detail, Toast.LENGTH_LONG).show()
+                returnToMainActivity()
                 return@performTokenRequest
             }
             scope.launch {
@@ -83,14 +84,21 @@ class OAuthCallbackActivity : Activity() {
                             authType = type,
                         ),
                     )
-                    setResult(RESULT_OK)
                 } catch (error: Exception) {
-                    setResult(RESULT_CANCELED, Intent().putExtra(EXTRA_ERROR, error.message ?: "Unable to save the account."))
+                    Toast.makeText(applicationContext, "エラー: ${error.message}", Toast.LENGTH_LONG).show()
                 } finally {
-                    finish()
+                    returnToMainActivity()
                 }
             }
         }
+    }
+
+    private fun returnToMainActivity() {
+        val intent = Intent(applicationContext, top.shotaro.keel.MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        startActivity(intent)
+        finish()
     }
 
     private fun emailFromIdToken(idToken: String): String {

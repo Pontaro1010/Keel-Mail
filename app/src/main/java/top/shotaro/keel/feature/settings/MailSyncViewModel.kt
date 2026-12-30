@@ -200,9 +200,7 @@ internal class MailSyncViewModel(
             } catch (exception: AuthenticationFailedException) {
                 showError(
                     accountId,
-                    "IMAP認証に失敗しました。ログイン名とパスワードを確認してください。" +
-                        "2段階認証が有効なGmailでは、通常のパスワードではなくアプリパスワードが必要です。" +
-                        "IMAPが有効かも確認してください。",
+                    "IMAP認証に失敗しました。ログイン名と認証方式（パスワードまたはOAuth連携）を確認し、IMAPが有効かも確認してください。",
                 )
             } catch (exception: MessagingException) {
                 showError(accountId, "メールサーバーとの通信に失敗しました: ${exception.message}")

@@ -16,6 +16,11 @@ class MailSessionFactoryTest {
         assertEquals("true", sessionFactory.smtpProperties(account).getProperty("mail.smtp.ssl.enable"))
         assertEquals("PLAIN LOGIN", sessionFactory.smtpProperties(account).getProperty("mail.smtp.auth.mechanisms"))
         assertEquals("true", sessionFactory.smtpProperties(account).getProperty("mail.smtp.auth"))
+        assertEquals(
+            "top.shotaro.keel.data.mail.SmtpMultiAddressSocketFactory",
+            sessionFactory.smtpProperties(account).getProperty("mail.smtp.socketFactory.class"),
+        )
+        assertEquals("false", sessionFactory.smtpProperties(account).getProperty("mail.smtp.socketFactory.fallback"))
     }
 
     @Test
@@ -24,6 +29,10 @@ class MailSessionFactoryTest {
 
         assertEquals("true", sessionFactory.smtpProperties(account).getProperty("mail.smtp.starttls.required"))
         assertNull(sessionFactory.smtpProperties(account).getProperty("mail.smtp.ssl.enable"))
+        assertEquals(
+            "top.shotaro.keel.data.mail.SmtpMultiAddressSocketFactory",
+            sessionFactory.smtpProperties(account).getProperty("mail.smtp.socketFactory.class"),
+        )
     }
 
     private fun account(security: TransportSecurity) = MailAccountSettings(

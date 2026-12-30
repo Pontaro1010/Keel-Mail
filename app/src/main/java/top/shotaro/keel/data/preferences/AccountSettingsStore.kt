@@ -27,6 +27,7 @@ data class MailAccountSettings(
     val id: String,
     val emailAddress: String,
     val displayName: String,
+    val drawerName: String = "",
     val username: String,
     val imapHost: String,
     val imapPort: Int,
@@ -48,6 +49,7 @@ class AccountSettingsStore(context: Context) {
                 id = id,
                 emailAddress = preferences.requiredString(id, "email"),
                 displayName = preferences.requiredString(id, "display_name"),
+                drawerName = preferences[stringPreferencesKey(key(id, "drawer_name"))].orEmpty(),
                 username = preferences.requiredString(id, "username"),
                 imapHost = preferences.requiredString(id, "imap_host"),
                 imapPort = preferences.requiredInt(id, "imap_port"),
@@ -71,6 +73,7 @@ class AccountSettingsStore(context: Context) {
             preferences[accountIdsKey] = preferences[accountIdsKey].orEmpty() + account.id
             preferences[stringPreferencesKey(key(account.id, "email"))] = account.emailAddress
             preferences[stringPreferencesKey(key(account.id, "display_name"))] = account.displayName
+            preferences[stringPreferencesKey(key(account.id, "drawer_name"))] = account.drawerName
             preferences[stringPreferencesKey(key(account.id, "username"))] = account.username
             preferences[stringPreferencesKey(key(account.id, "imap_host"))] = account.imapHost
             preferences[intPreferencesKey(key(account.id, "imap_port"))] = account.imapPort
@@ -92,6 +95,7 @@ class AccountSettingsStore(context: Context) {
             listOf(
                 "email",
                 "display_name",
+                "drawer_name",
                 "username",
                 "imap_host",
                 "imap_security",
@@ -117,6 +121,9 @@ class AccountSettingsStore(context: Context) {
 fun MailAccountSettings.validate() {
     require(id.isNotBlank()) { "Account id must not be blank" }
     require(emailAddress.none { it == '\r' || it == '\n' }) { "Email address must not contain line breaks" }
+    require(drawerName.length <= 40 && drawerName.none { it == '\r' || it == '\n' }) {
+        "Drawer name must be 40 characters or fewer and must not contain line breaks"
+    }
     val atIndex = emailAddress.indexOf('@')
     require(
         atIndex > 0 &&

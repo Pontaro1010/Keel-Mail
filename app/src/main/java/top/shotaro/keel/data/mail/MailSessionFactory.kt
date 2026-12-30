@@ -22,6 +22,10 @@ class MailSessionFactory {
         setProperty("mail.smtp.connectiontimeout", SOCKET_TIMEOUT_MILLIS.toString())
         setProperty("mail.smtp.timeout", SOCKET_TIMEOUT_MILLIS.toString())
         setProperty("mail.smtp.writetimeout", SOCKET_TIMEOUT_MILLIS.toString())
+        setProperty("mail.smtp.socketFactory.class", SmtpMultiAddressSocketFactory::class.java.name)
+        setProperty("mail.smtp.socketFactory.fallback", "false")
+        setProperty("mail.smtp.ssl.socketFactory.class", SmtpMultiAddressSSLSocketFactory::class.java.name)
+        setProperty("mail.smtp.ssl.socketFactory.fallback", "false")
         setProperty("mail.smtp.ssl.checkserveridentity", "true")
         when (account.smtpSecurity) {
             TransportSecurity.SSL_TLS -> setProperty("mail.smtp.ssl.enable", "true")

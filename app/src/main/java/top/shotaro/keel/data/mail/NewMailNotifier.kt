@@ -12,14 +12,15 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.first
 import top.shotaro.keel.MainActivity
 import top.shotaro.keel.R
+import top.shotaro.keel.data.local.StoredEmail
 import top.shotaro.keel.data.preferences.SecuritySettingsStore
 
 internal object NewMailNotifier {
     private const val CHANNEL_ID = "new_mail_notifications"
     private const val NOTIFICATION_ID = 1002
 
-    suspend fun notify(context: Context, count: Int) {
-        if (count <= 0) return
+    suspend fun notify(context: Context, messages: List<StoredEmail>) {
+        if (messages.isEmpty()) return
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
@@ -36,11 +37,25 @@ internal object NewMailNotifier {
         val hideContent = runCatching {
             SecuritySettingsStore(context.applicationContext).settings.first().hideNotificationContentOnLockScreen
         }.getOrDefault(true)
+        val count = messages.size
+        val publicDisplay = newMailNotificationDisplay(count, hideContent = true, latestMessage = null)
+        val display = newMailNotificationDisplay(
+            count = count,
+            hideContent = hideContent,
+            latestMessage = messages.maxByOrNull(StoredEmail::receivedAtEpochMillis),
+        )
+        val publicVersion = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_home)
+            .setContentTitle(publicDisplay.title)
+            .setContentText(publicDisplay.text)
+            .build()
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_home)
-            .setContentTitle("新着メール")
-            .setContentText("$count 件の新着メールを同期しました")
-            .setVisibility(if (hideContent) NotificationCompat.VISIBILITY_SECRET else NotificationCompat.VISIBILITY_PRIVATE)
+            .setContentTitle(display.title)
+            .setContentText(display.text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(display.text))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
             .setAutoCancel(true)
             .setContentIntent(
                 PendingIntent.getActivity(

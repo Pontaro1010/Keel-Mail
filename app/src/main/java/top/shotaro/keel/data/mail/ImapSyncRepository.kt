@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import top.shotaro.keel.data.local.KeelMailDatabase
+import top.shotaro.keel.data.local.StoredEmail
 import top.shotaro.keel.data.mail.imap.ImapProtocolException
 import top.shotaro.keel.data.mail.imap.ImapWireSession
 import top.shotaro.keel.data.preferences.AccountSettingsStore
@@ -53,6 +54,13 @@ internal class ImapSyncRepository(
     }
 
     suspend fun syncAllMailboxes(accountId: String, includeAllFolders: Boolean = true): Int {
+        return syncAllMailboxesWithNewMessages(accountId, includeAllFolders).size
+    }
+
+    suspend fun syncAllMailboxesWithNewMessages(
+        accountId: String,
+        includeAllFolders: Boolean = true,
+    ): List<StoredEmail> {
         val account = accountSettingsStore.accounts.first().firstOrNull { it.id == accountId }
             ?: throw IllegalArgumentException("Mail account '$accountId' was not found")
         val storedPassword = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) {
@@ -80,12 +88,12 @@ internal class ImapSyncRepository(
                 } else {
                     folders.filter { it.role == MailFolderRole.INBOX || it.name.equals(INBOX, ignoreCase = true) }
                 }
-                var syncedCount = 0
+                val syncedMessages = mutableListOf<StoredEmail>()
                 var succeededFolders = 0
                 var firstError: Exception? = null
                 selected.forEach { folder ->
                     try {
-                        syncedCount += syncFolderWithSession(session, account, folder.name)
+                        syncedMessages += syncFolderWithSession(session, account, folder.name)
                         succeededFolders++
                     } catch (exception: IOException) {
                         if (firstError == null) firstError = exception
@@ -95,7 +103,7 @@ internal class ImapSyncRepository(
                     }
                 }
                 if (succeededFolders == 0 && firstError != null) throw firstError
-                syncedCount
+                syncedMessages
             } finally {
                 session.close()
             }
@@ -117,7 +125,7 @@ internal class ImapSyncRepository(
             }
             MailConnectionDiagnostics.connected("IMAP", account)
             try {
-                syncFolderWithSession(session, account, folder)
+                syncFolderWithSession(session, account, folder).size
             } finally {
                 session.close()
             }
@@ -128,7 +136,7 @@ internal class ImapSyncRepository(
         session: ImapWireSession,
         account: top.shotaro.keel.data.preferences.MailAccountSettings,
         folder: String,
-    ): Int {
+    ): List<StoredEmail> {
         val mailbox = withImapFailure(account, "SELECT $folder") {
             session.selectMailbox(folder)
         }
@@ -178,13 +186,14 @@ internal class ImapSyncRepository(
                 null
             }
         }
+        val storedMessages = mapped.map { it.toStoredEmail() }
         database.withTransaction {
             val currentCursor = database.emailDao().getSyncCursor(account.id, folder)
             val validityChanged = currentCursor != null && currentCursor.uidValidity != plan.nextCursor.uidValidity
             if (plan.clearMailbox && (currentCursor == null || validityChanged || currentCursor.highestUid >= mailbox.uidNext)) {
                 database.emailDao().deleteMailbox(account.id, folder)
             }
-            if (mapped.isNotEmpty()) database.emailDao().upsert(mapped.map { it.toStoredEmail() })
+            if (storedMessages.isNotEmpty()) database.emailDao().upsert(storedMessages)
             val shouldAdvanceCursor = currentCursor == null ||
                 validityChanged ||
                 plan.clearMailbox ||
@@ -195,7 +204,7 @@ internal class ImapSyncRepository(
         }
         context?.let(MailWidgetProvider::requestUpdate)
         MailConnectionDiagnostics.completed("IMAP", account, "messages=${mapped.size}")
-        return mapped.size
+        return storedMessages
     }
 
     suspend fun refreshRecipientHeaders(message: top.shotaro.keel.domain.mail.MailMessage) {

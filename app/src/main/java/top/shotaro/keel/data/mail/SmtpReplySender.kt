@@ -64,7 +64,8 @@ class SmtpReplySender(
             var stage = "connect"
             try {
                 MailConnectionDiagnostics.connecting("SMTP", account)
-                transport.connect(account.smtpHost, account.smtpPort, account.username, password)
+                val username = normalizeMailUsername(account)
+                transport.connect(account.smtpHost, account.smtpPort, username, password)
                 MailConnectionDiagnostics.connected("SMTP", account)
                 stage = "create reply"
                 val message = createMimeOutgoingMessage(

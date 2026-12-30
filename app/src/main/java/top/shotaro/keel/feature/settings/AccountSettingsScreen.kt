@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,6 +42,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -135,8 +137,10 @@ internal fun AccountSettingsScreen(
     var selectedSection by rememberSaveable {
         mutableStateOf(if (initialOpenAddAccount) SettingsSection.ACCOUNT else SettingsSection.HOME)
     }
-    var settingsTitleTapCount by rememberSaveable { mutableIntStateOf(0) }
+    var appVersionTapCount by rememberSaveable { mutableIntStateOf(0) }
     var developerSettingsVisible by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val developerSettingsEnabledMessage = stringResource(R.string.settings_developer_options_enabled)
     BackHandler(enabled = selectedSection != SettingsSection.HOME) {
         selectedSection = SettingsSection.HOME
     }
@@ -145,12 +149,6 @@ internal fun AccountSettingsScreen(
         SettingsSection.HOME -> SettingsCategoryList(
             contentPadding = contentPadding,
             developerSettingsVisible = developerSettingsVisible,
-            onSettingsTitleTap = {
-                if (!developerSettingsVisible) {
-                    settingsTitleTapCount = (settingsTitleTapCount + 1).coerceAtMost(10)
-                    if (settingsTitleTapCount == 10) developerSettingsVisible = true
-                }
-            },
             onSelect = { selectedSection = it },
         )
         SettingsSection.ACCOUNT -> AccountSettingsContent(
@@ -192,11 +190,22 @@ internal fun AccountSettingsScreen(
         SettingsSection.APP_INFO -> AppInfoScreen(
             contentPadding = contentPadding,
             onBack = { selectedSection = SettingsSection.HOME },
+            onVersionTap = {
+                val tapResult = registerDeveloperSettingsTap(appVersionTapCount, developerSettingsVisible)
+                appVersionTapCount = tapResult.tapCount
+                if (tapResult.justEnabled) {
+                    developerSettingsVisible = true
+                    Toast.makeText(context, developerSettingsEnabledMessage, Toast.LENGTH_SHORT).show()
+                }
+            },
         )
         SettingsSection.TOOLS -> TestToolsSettingsScreen(
             contentPadding = contentPadding,
             onBack = { selectedSection = SettingsSection.HOME },
             onShowTutorial = onShowTutorial,
+            onGoogleSignIn = {
+                context.findActivity()?.let { OAuthCallbackActivity.begin(it, OAuthCallbackActivity.PROVIDER_GOOGLE) }
+            },
             onStartAccountSetup = {
                 accountAddRequest++
                 selectedSection = SettingsSection.ACCOUNT
@@ -227,7 +236,6 @@ internal fun AccountSettingsScreen(
 private fun SettingsCategoryList(
     contentPadding: PaddingValues,
     developerSettingsVisible: Boolean,
-    onSettingsTitleTap: () -> Unit,
     onSelect: (SettingsSection) -> Unit,
 ) {
     Column(
@@ -235,26 +243,23 @@ private fun SettingsCategoryList(
     ) {
         Text(
             stringResource(R.string.settings_title),
-            modifier = Modifier
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-                .clickable(onClick = onSettingsTitleTap),
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
             style = MaterialTheme.typography.headlineSmall,
         )
         SettingsGroupLabel(stringResource(R.string.settings_mail_group))
-        SettingsCategory(stringResource(R.string.settings_account_category), stringResource(R.string.settings_account_summary), Icons.Filled.AccountCircle) { onSelect(SettingsSection.ACCOUNT) }
-        SettingsCategory(stringResource(R.string.settings_receive_category), stringResource(R.string.settings_receive_summary), Icons.Filled.Inbox) { onSelect(SettingsSection.RECEIVE) }
-        SettingsCategory(stringResource(R.string.settings_send_category), stringResource(R.string.settings_send_summary), Icons.AutoMirrored.Filled.Send) { onSelect(SettingsSection.SEND) }
+        SettingsCategory(stringResource(R.string.settings_account_category), Icons.Filled.AccountCircle) { onSelect(SettingsSection.ACCOUNT) }
+        SettingsCategory(stringResource(R.string.settings_receive_category), Icons.Filled.Inbox) { onSelect(SettingsSection.RECEIVE) }
+        SettingsCategory(stringResource(R.string.settings_send_category), Icons.AutoMirrored.Filled.Send) { onSelect(SettingsSection.SEND) }
         SettingsGroupLabel(stringResource(R.string.settings_calendar_group))
-        SettingsCategory(stringResource(R.string.calendar_settings), stringResource(R.string.calendar_settings_summary), Icons.Filled.CalendarMonth) { onSelect(SettingsSection.CALENDAR) }
-        SettingsCategory(stringResource(R.string.calendar_accounts_category), stringResource(R.string.calendar_accounts_summary), Icons.Filled.CalendarMonth) { onSelect(SettingsSection.DAV) }
+        SettingsCategory(stringResource(R.string.calendar_settings), Icons.Filled.CalendarMonth) { onSelect(SettingsSection.CALENDAR) }
+        SettingsCategory(stringResource(R.string.calendar_accounts_category), Icons.Filled.CalendarMonth) { onSelect(SettingsSection.DAV) }
         SettingsGroupLabel(stringResource(R.string.settings_app_group))
-        SettingsCategory(stringResource(R.string.settings_appearance_category), stringResource(R.string.settings_appearance_summary), Icons.Filled.Palette) { onSelect(SettingsSection.APPEARANCE) }
-        SettingsCategory(stringResource(R.string.settings_security_category), stringResource(R.string.settings_security_summary), Icons.Filled.Settings) { onSelect(SettingsSection.SECURITY) }
-        SettingsCategory(stringResource(R.string.settings_app_info), stringResource(R.string.settings_app_info_summary), Icons.Filled.Settings) { onSelect(SettingsSection.APP_INFO) }
+        SettingsCategory(stringResource(R.string.settings_appearance_category), Icons.Filled.Palette) { onSelect(SettingsSection.APPEARANCE) }
+        SettingsCategory(stringResource(R.string.settings_security_category), Icons.Filled.Settings) { onSelect(SettingsSection.SECURITY) }
+        SettingsCategory(stringResource(R.string.settings_app_info), Icons.Filled.Settings) { onSelect(SettingsSection.APP_INFO) }
         if (developerSettingsVisible) {
             SettingsCategory(
                 stringResource(R.string.settings_developer_options),
-                stringResource(R.string.settings_developer_options_summary),
                 Icons.Filled.Settings,
             ) { onSelect(SettingsSection.TOOLS) }
         }
@@ -262,7 +267,7 @@ private fun SettingsCategoryList(
 }
 
 @Composable
-private fun AppInfoScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
+private fun AppInfoScreen(contentPadding: PaddingValues, onBack: () -> Unit, onVersionTap: () -> Unit) {
     val context = LocalContext.current
     val version = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
@@ -275,8 +280,12 @@ private fun AppInfoScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back)) }
             Text(stringResource(R.string.settings_app_info), style = MaterialTheme.typography.headlineSmall)
         }
-        ListItem(headlineContent = { Text(stringResource(R.string.app_info_version)) }, supportingContent = { Text(version) })
-        ListItem(headlineContent = { Text(stringResource(R.string.app_info_developer)) }, supportingContent = { Text("Shotaro") })
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.app_info_version)) },
+            supportingContent = { Text(version) },
+            modifier = Modifier.clickable(onClick = onVersionTap),
+        )
+        ListItem(headlineContent = { Text(stringResource(R.string.app_info_developer)) }, supportingContent = { Text("Pontaro") })
     }
 }
 
@@ -310,20 +319,22 @@ private fun SettingsGroupLabel(text: String) {
     Text(
         text = text,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp),
-        color = MaterialTheme.colorScheme.primary,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.labelLarge,
     )
 }
 
 @Composable
-private fun SettingsCategory(title: String, description: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(description) },
-        leadingContent = { Icon(icon, contentDescription = null) },
-        trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null) },
-        modifier = Modifier.clickable(onClick = onClick),
-    )
+private fun SettingsCategory(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    Column {
+        ListItem(
+            headlineContent = { Text(title) },
+            leadingContent = { Icon(icon, contentDescription = null) },
+            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null) },
+            modifier = Modifier.clickable(onClick = onClick),
+        )
+        HorizontalDivider(modifier = Modifier.padding(start = 72.dp, end = 16.dp))
+    }
 }
 
 @Composable
@@ -347,6 +358,7 @@ private fun AccountSettingsContent(
     val syncState by syncViewModel.uiState.collectAsState()
     var emailAddress by rememberSaveable { mutableStateOf("") }
     var displayName by rememberSaveable { mutableStateOf("") }
+    var drawerName by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var imapHost by rememberSaveable { mutableStateOf("") }
@@ -358,6 +370,7 @@ private fun AccountSettingsContent(
     var formError by rememberSaveable { mutableStateOf<String?>(null) }
     var isAddingAccount by rememberSaveable(accountAddRequest) { mutableStateOf(accountAddRequest > 0) }
     var backupOperation by rememberSaveable { mutableStateOf<BackupOperation?>(null) }
+    var showBackupOptions by rememberSaveable { mutableStateOf(false) }
     var backupPassphrase by remember { mutableStateOf("") }
     var backupDialogError by rememberSaveable { mutableStateOf<String?>(null) }
     var backupStatus by rememberSaveable { mutableStateOf<String?>(null) }
@@ -366,6 +379,12 @@ private fun AccountSettingsContent(
     var rainbowPickerAccountId by rememberSaveable { mutableStateOf<String?>(null) }
     var rainbowAccountColor by remember { mutableStateOf(Color.Red) }
     var avatarSettingsError by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingAccount by remember { mutableStateOf<MailAccountSettings?>(null) }
+    var expandedAccountId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editEmailAddress by remember { mutableStateOf("") }
+    var editDisplayName by remember { mutableStateOf("") }
+    var editDrawerName by remember { mutableStateOf("") }
+    var editUsername by remember { mutableStateOf("") }
     val context = LocalContext.current
     val backupExportErrorText = stringResource(R.string.account_backup_export_error)
     val backupCreatedText = stringResource(R.string.account_backup_created)
@@ -508,11 +527,13 @@ private fun AccountSettingsContent(
     }
 
     LaunchedEffect(state.lastSavedAccountId) {
-        if (state.lastSavedAccountId != null) {
+        val savedAccountId = state.lastSavedAccountId
+        if (savedAccountId != null) {
             password = ""
             isAddingAccount = false
             emailAddress = ""
             displayName = ""
+            drawerName = ""
             username = ""
             imapHost = ""
             imapPort = ""
@@ -538,93 +559,121 @@ private fun AccountSettingsContent(
         }
         syncState.statusMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         syncState.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Text(stringResource(R.string.account_backup_title), style = MaterialTheme.typography.titleMedium)
-        Text(
-            stringResource(R.string.account_backup_description),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                enabled = true,
-                onClick = {
-                    backupStatus = null
-                    backupError = null
-                    backupDialogError = null
-                    backupOperation = BackupOperation.EXPORT
-                },
-            ) { Text(stringResource(R.string.account_export)) }
-            OutlinedButton(
-                onClick = {
-                    backupStatus = null
-                    backupError = null
-                    backupDialogError = null
-                    backupOperation = BackupOperation.IMPORT
-                },
-            ) { Text(stringResource(R.string.account_import)) }
+        TextButton(onClick = { showBackupOptions = !showBackupOptions }) {
+            Text(stringResource(R.string.account_backup_title))
+        }
+        if (showBackupOptions) {
+            Text(
+                stringResource(R.string.account_backup_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        backupStatus = null
+                        backupError = null
+                        backupDialogError = null
+                        backupOperation = BackupOperation.EXPORT
+                    },
+                ) { Text(stringResource(R.string.account_export)) }
+                OutlinedButton(
+                    onClick = {
+                        backupStatus = null
+                        backupError = null
+                        backupDialogError = null
+                        backupOperation = BackupOperation.IMPORT
+                    },
+                ) { Text(stringResource(R.string.account_import)) }
+            }
         }
         backupStatus?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         backupError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         avatarSettingsError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Text(stringResource(R.string.account_registered_title), style = MaterialTheme.typography.titleMedium)
         state.accounts.forEach { account ->
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(account.emailAddress, style = MaterialTheme.typography.titleMedium)
-                    Text("IMAP ${account.imapHost}:${account.imapPort} · SMTP ${account.smtpHost}:${account.smtpPort}")
-                    Text(stringResource(R.string.account_icon_color), style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ACCOUNT_ICON_COLORS.forEach { colorArgb ->
-                            Surface(
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(account.drawerName.ifBlank { account.emailAddress }, style = MaterialTheme.typography.titleMedium)
+                    if (account.drawerName.isNotBlank()) {
+                        Text(account.emailAddress, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Button(
+                            onClick = { syncViewModel.syncInbox(account.id) },
+                            enabled = account.id !in syncState.syncingAccountIds,
+                        ) {
+                            Text(stringResource(if (account.id in syncState.syncingAccountIds) R.string.account_syncing else R.string.account_sync_all))
+                        }
+                        TextButton(onClick = {
+                            expandedAccountId = if (expandedAccountId == account.id) null else account.id
+                        }) {
+                            Text(stringResource(if (expandedAccountId == account.id) R.string.settings_close_details else R.string.settings_show_details))
+                        }
+                    }
+                    if (expandedAccountId == account.id) {
+                        Text("IMAP ${account.imapHost}:${account.imapPort} · SMTP ${account.smtpHost}:${account.smtpPort}", style = MaterialTheme.typography.bodySmall)
+                        if (account.username.isNotBlank() && !account.username.equals(account.emailAddress, ignoreCase = true)) {
+                            Text("ログインID: ${account.username}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(stringResource(R.string.account_icon_color), style = MaterialTheme.typography.labelLarge)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            ACCOUNT_ICON_COLORS.forEach { colorArgb ->
+                                Surface(
+                                    modifier = Modifier.size(32.dp).clickable { updateAvatar(account, colorArgb) },
+                                    shape = CircleShape,
+                                    color = Color(colorArgb),
+                                    content = {
+                                        if (account.iconColorArgb == colorArgb) {
+                                            androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                                Text("✓", color = Color.White)
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                            Box(
                                 modifier = Modifier
                                     .size(32.dp)
-                                    .clickable { updateAvatar(account, colorArgb) },
-                                shape = CircleShape,
-                                color = Color(colorArgb),
-                                content = {
-                                    if (account.iconColorArgb == colorArgb) {
-                                        androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                            Text("✓", color = Color.White)
-                                        }
-                                    }
-                                },
+                                    .clip(CircleShape)
+                                    .background(Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)))
+                                    .border(
+                                        if (account.iconColorArgb != null && account.iconColorArgb !in ACCOUNT_ICON_COLORS) 3.dp else 1.dp,
+                                        MaterialTheme.colorScheme.outline,
+                                        CircleShape,
+                                    )
+                                    .clickable {
+                                        rainbowAccountColor = account.iconColorArgb?.let(::Color) ?: Color.Red
+                                        rainbowPickerAccountId = account.id
+                                    },
                             )
+                            TextButton(onClick = { updateAvatar(account, null) }) { Text(stringResource(R.string.account_icon_color_default)) }
                         }
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)))
-                                .border(
-                                    if (account.iconColorArgb != null && account.iconColorArgb !in ACCOUNT_ICON_COLORS) 3.dp else 1.dp,
-                                    MaterialTheme.colorScheme.outline,
-                                    CircleShape,
-                                )
-                                .clickable {
-                                    rainbowAccountColor = account.iconColorArgb?.let(::Color) ?: Color.Red
-                                    rainbowPickerAccountId = account.id
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    avatarPickerAccountId = account.id
+                                    avatarImagePicker.launch(arrayOf("image/*"))
                                 },
-                        )
-                        TextButton(onClick = { updateAvatar(account, null) }) { Text(stringResource(R.string.account_icon_color_default)) }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = {
-                                avatarPickerAccountId = account.id
-                                avatarImagePicker.launch(arrayOf("image/*"))
-                            },
-                        ) { Text(stringResource(R.string.account_avatar_select_image)) }
-                        if (account.iconImageUri != null) {
-                            TextButton(onClick = { updateAvatar(account, imageUri = null) }) { Text(stringResource(R.string.account_avatar_remove_image)) }
+                            ) { Text(stringResource(R.string.account_avatar_select_image)) }
+                            if (account.iconImageUri != null) {
+                                TextButton(onClick = { updateAvatar(account, imageUri = null) }) { Text(stringResource(R.string.account_avatar_remove_image)) }
+                            }
                         }
-                    }
-                    Button(
-                        onClick = { syncViewModel.syncInbox(account.id) },
-                        enabled = account.id !in syncState.syncingAccountIds,
-                    ) {
-                        Text(stringResource(if (account.id in syncState.syncingAccountIds) R.string.account_syncing else R.string.account_sync_all))
-                    }
-                    TextButton(onClick = { viewModel.removeAccount(account.id) }) {
-                        Text(stringResource(R.string.account_delete))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedButton(
+                                onClick = {
+                                    editEmailAddress = account.emailAddress
+                                    editDisplayName = account.displayName
+                                    editDrawerName = account.drawerName
+                                    editUsername = account.username
+                                    editingAccount = account
+                                },
+                            ) { Text("編集") }
+                            TextButton(onClick = { viewModel.removeAccount(account.id) }) {
+                                Text(stringResource(R.string.account_delete))
+                            }
+                        }
                     }
                 }
             }
@@ -655,87 +704,194 @@ private fun AccountSettingsContent(
             )
         }
 
+        editingAccount?.let { account ->
+            AlertDialog(
+                onDismissRequest = { editingAccount = null },
+                title = { Text("アカウント情報の編集") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = editEmailAddress,
+                            onValueChange = { editEmailAddress = it },
+                            label = { Text("送信元メールアドレス") },
+                            supportingText = { Text("メール送信・返信時に差出人(From)として使用されます。") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = editDisplayName,
+                            onValueChange = { editDisplayName = it },
+                            label = { Text("表示名") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = editDrawerName,
+                            onValueChange = { editDrawerName = it.take(40) },
+                            label = { Text(stringResource(R.string.account_drawer_name)) },
+                            supportingText = { Text(stringResource(R.string.account_drawer_name_hint)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = editUsername,
+                            onValueChange = { editUsername = it },
+                            label = { Text("ログインユーザー名 (ID)") },
+                            supportingText = { Text("サーバー認証時のログインIDです。") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val updated = account.copy(
+                            emailAddress = editEmailAddress.trim(),
+                            displayName = editDisplayName.trim(),
+                            drawerName = editDrawerName.trim(),
+                            username = editUsername.trim().ifBlank { editEmailAddress.trim() },
+                        )
+                        scope.launch {
+                            accountSettingsStore.save(updated)
+                            editingAccount = null
+                        }
+                    }) { Text("保存") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { editingAccount = null }) {
+                        Text(stringResource(R.string.account_cancel))
+                    }
+                },
+            )
+        }
+
         if (!isAddingAccount) {
             Button(onClick = { isAddingAccount = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.account_add))
             }
         }
         if (isAddingAccount) {
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { context.findActivity()?.let { OAuthCallbackActivity.begin(it, OAuthCallbackActivity.PROVIDER_GOOGLE) } }) { Text(stringResource(R.string.account_sign_in_gmail)) }
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { context.findActivity()?.let { OAuthCallbackActivity.begin(it, OAuthCallbackActivity.PROVIDER_MICROSOFT) } }) { Text(stringResource(R.string.account_sign_in_outlook)) }
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(stringResource(R.string.account_add), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = { isAddingAccount = false }) { Text(stringResource(R.string.account_cancel)) }
-        }
-        OutlinedTextField(emailAddress, { emailAddress = it }, label = { Text(stringResource(R.string.account_email)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(displayName, { displayName = it }, label = { Text(stringResource(R.string.account_display_name)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(
-            username,
-            { username = it },
-            label = { Text(stringResource(R.string.account_username)) },
-            supportingText = { Text(stringResource(R.string.account_username_hint)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-        OutlinedTextField(
-            password,
-            { password = it },
-            label = { Text(stringResource(R.string.account_password)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        )
-        Text(
-            stringResource(R.string.account_gmail_password_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(stringResource(R.string.account_imap_receive), style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(imapHost, { imapHost = it }, label = { Text(stringResource(R.string.account_imap_host)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(imapPort, { imapPort = it }, label = { Text(stringResource(R.string.account_imap_port)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-        SecuritySelector(imapSecurity, { imapSecurity = it })
-        Text(stringResource(R.string.account_smtp_send), style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(smtpHost, { smtpHost = it }, label = { Text(stringResource(R.string.account_smtp_host)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(smtpPort, { smtpPort = it }, label = { Text(stringResource(R.string.account_smtp_port)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-        SecuritySelector(smtpSecurity, { smtpSecurity = it })
-        Text(
-            stringResource(R.string.account_encryption_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        formError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        state.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(
-            enabled = !state.isSaving,
-            onClick = {
-                val parsedImapPort = imapPort.toIntOrNull()
-                val parsedSmtpPort = smtpPort.toIntOrNull()
-                if (parsedImapPort == null || parsedSmtpPort == null) {
-                    formError = invalidPortsText
-                    return@Button
-                }
-                formError = null
-                viewModel.saveAccount(
-                    MailAccountSettings(
-                        id = UUID.randomUUID().toString(),
-                        emailAddress = emailAddress.trim(),
-                        displayName = displayName.trim(),
-                        username = username.trim(),
-                        imapHost = imapHost.trim(),
-                        imapPort = parsedImapPort,
-                        imapSecurity = imapSecurity,
-                        smtpHost = smtpHost.trim(),
-                        smtpPort = parsedSmtpPort,
-                        smtpSecurity = smtpSecurity,
-                    ),
-                    password,
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(if (state.isSaving) R.string.account_saving else R.string.account_save))
-        }
+            OutlinedButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    context.findActivity()?.let { OAuthCallbackActivity.begin(it, OAuthCallbackActivity.PROVIDER_MICROSOFT) }
+                },
+            ) { Text(stringResource(R.string.account_sign_in_outlook)) }
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(stringResource(R.string.account_add), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                TextButton(onClick = { isAddingAccount = false }) { Text(stringResource(R.string.account_cancel)) }
+            }
+            OutlinedTextField(
+                emailAddress,
+                { emailAddress = it },
+                label = { Text(stringResource(R.string.account_email)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            OutlinedTextField(
+                displayName,
+                { displayName = it },
+                label = { Text(stringResource(R.string.account_display_name)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            OutlinedTextField(
+                drawerName,
+                { drawerName = it.take(40) },
+                label = { Text(stringResource(R.string.account_drawer_name)) },
+                supportingText = { Text(stringResource(R.string.account_drawer_name_hint)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            OutlinedTextField(
+                username,
+                { username = it },
+                label = { Text(stringResource(R.string.account_username)) },
+                supportingText = { Text(stringResource(R.string.account_username_hint)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            OutlinedTextField(
+                password,
+                { password = it },
+                label = { Text(stringResource(R.string.account_password)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            )
+            Text(stringResource(R.string.account_imap_receive), style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(
+                imapHost,
+                { imapHost = it },
+                label = { Text(stringResource(R.string.account_imap_host)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            OutlinedTextField(
+                imapPort,
+                { imapPort = it },
+                label = { Text(stringResource(R.string.account_imap_port)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            SecuritySelector(imapSecurity, { imapSecurity = it })
+            Text(stringResource(R.string.account_smtp_send), style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(
+                smtpHost,
+                { smtpHost = it },
+                label = { Text(stringResource(R.string.account_smtp_host)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            OutlinedTextField(
+                smtpPort,
+                { smtpPort = it },
+                label = { Text(stringResource(R.string.account_smtp_port)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            SecuritySelector(smtpSecurity, { smtpSecurity = it })
+            Text(
+                stringResource(R.string.account_encryption_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            formError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            state.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            Button(
+                enabled = !state.isSaving,
+                onClick = {
+                    val parsedImapPort = imapPort.toIntOrNull()
+                    val parsedSmtpPort = smtpPort.toIntOrNull()
+                    if (parsedImapPort == null || parsedSmtpPort == null) {
+                        formError = invalidPortsText
+                        return@Button
+                    }
+                    formError = null
+                    viewModel.saveAccount(
+                        MailAccountSettings(
+                            id = UUID.randomUUID().toString(),
+                            emailAddress = emailAddress.trim(),
+                            displayName = displayName.trim(),
+                            drawerName = drawerName.trim(),
+                            username = username.trim().ifBlank { emailAddress.trim() },
+                            imapHost = imapHost.trim(),
+                            imapPort = parsedImapPort,
+                            imapSecurity = imapSecurity,
+                            smtpHost = smtpHost.trim(),
+                            smtpPort = parsedSmtpPort,
+                            smtpSecurity = smtpSecurity,
+                        ),
+                        password,
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(if (state.isSaving) R.string.account_testing_connection else R.string.account_test_and_save))
+            }
         }
     }
 
@@ -832,11 +988,12 @@ private fun TestToolsSettingsScreen(
     contentPadding: PaddingValues,
     onBack: () -> Unit,
     onShowTutorial: () -> Unit,
+    onGoogleSignIn: () -> Unit,
     onStartAccountSetup: () -> Unit,
 ) {
-    val context = LocalContext.current.applicationContext
+    val context = LocalContext.current
     val calendarPreferences = remember(context) {
-        context.getSharedPreferences("calendar_display_settings", Context.MODE_PRIVATE)
+        context.applicationContext.getSharedPreferences("calendar_display_settings", Context.MODE_PRIVATE)
     }
     var showCalendarFetchLogs by rememberSaveable {
         mutableStateOf(calendarPreferences.getBoolean("show_calendar_fetch_logs", false))
@@ -853,6 +1010,9 @@ private fun TestToolsSettingsScreen(
         }
         Text(stringResource(R.string.settings_developer_options_summary), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.settings_developer_options), style = MaterialTheme.typography.titleMedium)
+        OutlinedButton(onClick = onGoogleSignIn, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.account_sign_in_gmail_test))
+        }
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.calendar_fetch_logs))

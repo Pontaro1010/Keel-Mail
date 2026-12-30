@@ -1,5 +1,8 @@
 package top.shotaro.keel.data.mail.imap
 
+import top.shotaro.keel.data.mail.interleaveAddresses
+import top.shotaro.keel.data.mail.normalizeMailPassword
+import top.shotaro.keel.data.mail.normalizeMailUsername
 import top.shotaro.keel.data.preferences.MailAccountSettings
 import top.shotaro.keel.data.preferences.MailAuthType
 import top.shotaro.keel.data.preferences.TransportSecurity
@@ -8,11 +11,18 @@ import top.shotaro.keel.domain.mail.MailFolderRole
 import java.io.BufferedOutputStream
 import java.io.Closeable
 import java.io.IOException
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorCompletionService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.SSLParameters
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
@@ -305,7 +315,8 @@ internal class ImapWireSession(
     }
 
     private fun authenticate(account: MailAccountSettings, password: String, capabilities: Set<String>) {
-        val username = account.username
+        val username = normalizeMailUsername(account)
+        val effectivePassword = normalizeMailPassword(account, password)
         if (account.authType != MailAuthType.PASSWORD) {
             if ("AUTH=XOAUTH2" !in capabilities) throw ImapAuthenticationException("XOAUTH2 not supported")
             val payload = ("user=$username" + 1.toChar() + "auth=Bearer $password" + 1.toChar() + 1.toChar())
@@ -314,8 +325,22 @@ internal class ImapWireSession(
             writeLine("$tag AUTHENTICATE XOAUTH2 " + Base64.getEncoder().encodeToString(payload))
             val response = responseReader.readResponse()
             if (response.text.startsWith("+")) {
+                val challengeText = response.text.substringAfter("+").trim()
+                val decodedChallenge = try {
+                    String(Base64.getDecoder().decode(challengeText), StandardCharsets.UTF_8)
+                } catch (_: Exception) {
+                    ""
+                }
                 writeLine("")
-                requireTaggedOk(readUntilTag(tag, listOf(response)).last(), tag, "AUTHENTICATE XOAUTH2")
+                val completionResponses = readUntilTag(tag, listOf(response))
+                val lastResponse = completionResponses.lastOrNull()
+                val status = lastResponse?.let { TAGGED_COMPLETION.find(it.text)?.groupValues?.get(2)?.uppercase(Locale.ROOT) } ?: "NO"
+                val detailMessage = if (decodedChallenge.isNotBlank()) {
+                    "Google XOAUTH2 Error: $decodedChallenge"
+                } else {
+                    lastResponse?.text ?: response.text
+                }
+                throw ImapAuthenticationException(status, detailMessage)
             } else {
                 requireTaggedOk(response, tag, "AUTHENTICATE XOAUTH2")
             }
@@ -329,7 +354,7 @@ internal class ImapWireSession(
                 val payload = byteArrayOf(0) +
                     username.toByteArray(StandardCharsets.UTF_8) +
                     byteArrayOf(0) +
-                    password.toByteArray(StandardCharsets.UTF_8)
+                    effectivePassword.toByteArray(StandardCharsets.UTF_8)
                 writeLine(Base64.getEncoder().encodeToString(payload))
                 val response = readUntilTag(tag, listOf(challenge))
                 requireTaggedOk(
@@ -343,7 +368,7 @@ internal class ImapWireSession(
             return
         }
 
-        val response = command("LOGIN ${quote(username)} ${quote(password)}")
+        val response = command("LOGIN ${quote(username)} ${quote(effectivePassword)}")
         requireOk(response, "LOGIN")
     }
 
@@ -379,16 +404,28 @@ internal class ImapWireSession(
 
     private fun requireTaggedOk(response: ImapResponse, tag: String, command: String) {
         val completion = TAGGED_COMPLETION.find(response.text)
+        if (completion == null) {
+            val untaggedStatus = UNTAGGED_COMPLETION.find(response.text)?.groupValues?.get(1)
+                ?.uppercase(Locale.ROOT)
+            val authResponseCode = authenticationResponseCode(response.text)
+            if (
+                (command.startsWith("LOGIN", ignoreCase = true) ||
+                    command.startsWith("AUTHENTICATE", ignoreCase = true)) &&
+                (untaggedStatus != null || authResponseCode != null)
+            ) {
+                throw ImapAuthenticationException(untaggedStatus ?: "NO", response.text)
+            }
+            throw ImapProtocolException("IMAP $command returned an invalid response")
+        }
         if (
-            completion == null ||
             !completion.groupValues[1].equals(tag, ignoreCase = true) ||
             !completion.groupValues[2].equals("OK", ignoreCase = true)
         ) {
-            val status = completion?.groupValues?.get(2)?.uppercase(Locale.ROOT) ?: "INVALID"
+            val status = completion.groupValues[2].uppercase(Locale.ROOT)
             if (command.startsWith("LOGIN", ignoreCase = true) ||
                 command.startsWith("AUTHENTICATE", ignoreCase = true)
             ) {
-                throw ImapAuthenticationException(status)
+                throw ImapAuthenticationException(status, response.text)
             }
             throw ImapProtocolException("IMAP $command failed with status $status")
         }
@@ -423,6 +460,7 @@ internal class ImapWireSession(
         private val CRLF = byteArrayOf('\r'.code.toByte(), '\n'.code.toByte())
         private val CAPABILITY_RESPONSE = Regex("""(?i)^\*\s+CAPABILITY\s+(.+)$""")
         private val TAGGED_COMPLETION = Regex("""(?i)^(\S+)\s+(OK|NO|BAD)\b""")
+        private val UNTAGGED_COMPLETION = Regex("""(?i)^\*\s+(NO|BAD)\b""")
         private val UID_VALIDITY = Regex("""(?i)\[UIDVALIDITY\s+(\d+)]""")
         private val UID_NEXT = Regex("""(?i)\[UIDNEXT\s+(\d+)]""")
         private val FETCH_RESPONSE = Regex("""(?i)^\*\s+\d+\s+FETCH\b""")
@@ -445,6 +483,9 @@ internal class ImapWireSession(
         private val WHITESPACE = Regex("\\s+")
         private const val SOCKET_TIMEOUT_MILLIS = 15_000
         private const val SOCKET_CONNECT_TIMEOUT_MILLIS = 15_000
+        private const val SOCKET_ADDRESS_CONNECT_TIMEOUT_MILLIS = 5_000
+        private const val SOCKET_ADDRESS_CONNECT_DELAY_MILLIS = 250L
+        private const val MAX_PARALLEL_SOCKET_ATTEMPTS = 8
 
         fun connect(account: MailAccountSettings, password: String): ImapWireSession {
             val socket = when (account.imapSecurity) {
@@ -466,11 +507,111 @@ internal class ImapWireSession(
         }
 
         private fun createPlainSocket(host: String, port: Int): Socket =
-            Socket().apply {
-                connect(InetSocketAddress(host, port), SOCKET_CONNECT_TIMEOUT_MILLIS)
+            connectToAnyAddress(InetAddress.getAllByName(host), port).apply {
                 soTimeout = SOCKET_TIMEOUT_MILLIS
                 tcpNoDelay = true
             }
+
+        internal fun connectToAnyAddress(
+            addresses: Array<InetAddress>,
+            port: Int,
+            socketFactory: () -> Socket = ::Socket,
+        ): Socket {
+            if (addresses.isEmpty()) throw SocketTimeoutException("IMAP host resolved to no addresses")
+
+            val orderedAddresses = interleaveAddresses(addresses)
+            val startedAtNanos = System.nanoTime()
+            val connected = AtomicBoolean(false)
+            val activeSockets = ConcurrentHashMap.newKeySet<Socket>()
+            val executor = Executors.newFixedThreadPool(minOf(orderedAddresses.size, MAX_PARALLEL_SOCKET_ATTEMPTS))
+            val completion = ExecutorCompletionService<SocketConnectAttempt>(executor)
+            val futures = orderedAddresses.mapIndexed { index, address ->
+                completion.submit {
+                    var candidate: Socket? = null
+                    try {
+                        if (index > 0) Thread.sleep(index * SOCKET_ADDRESS_CONNECT_DELAY_MILLIS)
+                        if (connected.get()) return@submit SocketConnectAttempt()
+
+                        candidate = socketFactory()
+                        activeSockets.add(candidate)
+                        if (connected.get()) {
+                            activeSockets.remove(candidate)
+                            candidate.close()
+                            return@submit SocketConnectAttempt()
+                        }
+
+                        val elapsedMillis = (System.nanoTime() - startedAtNanos) / 1_000_000L
+                        val remainingMillis = (SOCKET_CONNECT_TIMEOUT_MILLIS - elapsedMillis).toInt()
+                        if (remainingMillis <= 0) throw SocketTimeoutException("IMAP server connection timed out")
+
+                        val addressTimeoutMillis = if (addresses.size == 1) {
+                            remainingMillis
+                        } else {
+                            minOf(remainingMillis, SOCKET_ADDRESS_CONNECT_TIMEOUT_MILLIS)
+                        }
+                        candidate.connect(InetSocketAddress(address, port), addressTimeoutMillis)
+                        if (connected.compareAndSet(false, true)) {
+                            activeSockets.remove(candidate)
+                            SocketConnectAttempt(socket = candidate)
+                        } else {
+                            activeSockets.remove(candidate)
+                            candidate.close()
+                            SocketConnectAttempt()
+                        }
+                    } catch (exception: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        closeSocket(candidate, activeSockets)
+                        SocketConnectAttempt(failure = IOException("IMAP connection attempt was interrupted", exception))
+                    } catch (exception: IOException) {
+                        closeSocket(candidate, activeSockets)
+                        SocketConnectAttempt(failure = exception)
+                    }
+                }
+            }
+
+            var lastFailure: IOException? = null
+            var timeoutFailure: SocketTimeoutException? = null
+            var completedAttempts = 0
+            try {
+                while (completedAttempts < orderedAddresses.size) {
+                    val elapsedMillis = (System.nanoTime() - startedAtNanos) / 1_000_000L
+                    val remainingMillis = (SOCKET_CONNECT_TIMEOUT_MILLIS - elapsedMillis).toInt()
+                    if (remainingMillis <= 0) break
+                    val future = completion.poll(remainingMillis.toLong(), TimeUnit.MILLISECONDS) ?: break
+                    completedAttempts++
+                    val attempt = future.get()
+                    attempt.socket?.let { return it }
+                    attempt.failure?.let { exception ->
+                        if (lastFailure == null) lastFailure = exception else lastFailure.addSuppressed(exception)
+                        if (exception is SocketTimeoutException) timeoutFailure = exception
+                    }
+                }
+
+                throw timeoutFailure ?: lastFailure ?: SocketTimeoutException("IMAP server connection timed out")
+            } catch (exception: InterruptedException) {
+                Thread.currentThread().interrupt()
+                throw IOException("IMAP server connection was interrupted", exception)
+            } finally {
+                connected.set(true)
+                activeSockets.forEach { socket ->
+                    try {
+                        socket.close()
+                    } catch (_: IOException) {
+                    }
+                }
+                futures.forEach { it.cancel(true) }
+                executor.shutdownNow()
+            }
+        }
+
+        private fun closeSocket(socket: Socket?, activeSockets: MutableSet<Socket>) {
+            if (socket == null) return
+            activeSockets.remove(socket)
+            try {
+                socket.close()
+            } catch (_: IOException) {
+            }
+        }
 
         private fun createTlsSocket(host: String, port: Int): Socket {
             val tcpSocket = createPlainSocket(host, port)
@@ -498,7 +639,30 @@ internal class ImapWireSession(
     }
 }
 
+private data class SocketConnectAttempt(
+    val socket: Socket? = null,
+    val failure: IOException? = null,
+)
+
 internal open class ImapProtocolException(message: String) : IOException(message)
 
-internal class ImapAuthenticationException(status: String) :
-    ImapProtocolException("IMAP server rejected authentication with status $status")
+internal class ImapAuthenticationException(
+    val status: String,
+    serverResponse: String? = null,
+) : ImapProtocolException(
+    "IMAP server rejected authentication with status $status" +
+        authenticationResponseCode(serverResponse)?.let { " ($it)" }.orEmpty() +
+        googleOAuthStatus(serverResponse)?.let { " (Google OAuth status $it)" }.orEmpty(),
+) {
+    val responseCode: String? = authenticationResponseCode(serverResponse)
+    val googleOAuthStatus: String? = googleOAuthStatus(serverResponse)
+}
+
+private fun authenticationResponseCode(response: String?): String? =
+    AUTHENTICATION_RESPONSE_CODE.find(response.orEmpty())?.groupValues?.get(1)?.uppercase(Locale.ROOT)
+
+private fun googleOAuthStatus(response: String?): String? =
+    GOOGLE_OAUTH_STATUS.find(response.orEmpty())?.groupValues?.get(1)
+
+private val AUTHENTICATION_RESPONSE_CODE = Regex("""\[((?:AUTHENTICATIONFAILED|AUTHORIZATIONFAILED|PRIVACYREQUIRED))(?=\]|\s)""", RegexOption.IGNORE_CASE)
+private val GOOGLE_OAUTH_STATUS = Regex("""[\"']status[\"']\s*:\s*[\"']?(\d{3})\b""", RegexOption.IGNORE_CASE)

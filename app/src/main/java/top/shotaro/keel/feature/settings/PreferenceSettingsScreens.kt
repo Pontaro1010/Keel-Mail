@@ -267,6 +267,7 @@ internal fun MailReceiveSettingsScreen(
 ) {
     val scope = rememberCoroutineScope()
     var saveError by remember { mutableStateOf<String?>(null) }
+    var showAdvancedSettings by rememberSaveable { mutableStateOf(false) }
     val save: (MailBehaviorSettings) -> Unit = { updated ->
         saveMailSettings(scope, store, updated) { saveError = it }
     }
@@ -275,6 +276,7 @@ internal fun MailReceiveSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SettingsPageHeader(stringResource(R.string.mail_receive_title), onBack)
+        Text(stringResource(R.string.mail_receive_section_sync), style = MaterialTheme.typography.titleMedium)
         PreferenceSwitchRow(
             title = stringResource(R.string.sync_on_launch),
             description = stringResource(R.string.sync_on_launch_summary),
@@ -288,79 +290,86 @@ internal fun MailReceiveSettingsScreen(
             onCheckedChange = { save(settings.copy(idleNotificationsEnabled = it)) },
         )
         PreferenceSwitchRow(
-            title = stringResource(R.string.keep_alive_boot),
-            description = stringResource(R.string.keep_alive_boot_summary),
-            checked = settings.keepAliveAutoStartOnBoot,
-            onCheckedChange = { save(settings.copy(keepAliveAutoStartOnBoot = it)) },
-        )
-        PreferenceSwitchRow(
-            title = stringResource(R.string.keep_alive_watchdog),
-            description = stringResource(R.string.keep_alive_watchdog_summary),
-            checked = settings.keepAliveWatchdogEnabled,
-            onCheckedChange = { save(settings.copy(keepAliveWatchdogEnabled = it)) },
-        )
-        PreferenceSwitchRow(
-            title = stringResource(R.string.sync_wake_lock),
-            description = stringResource(R.string.sync_wake_lock_summary),
-            checked = settings.useWakeLockDuringSync,
-            onCheckedChange = { save(settings.copy(useWakeLockDuringSync = it)) },
-        )
-        PreferenceSwitchRow(
-            title = stringResource(R.string.sync_all_folders),
-            description = stringResource(R.string.sync_all_folders_summary),
-            checked = settings.syncAllFoldersInBackground,
-            onCheckedChange = { save(settings.copy(syncAllFoldersInBackground = it)) },
-        )
-        PreferenceSwitchRow(
             title = stringResource(R.string.new_mail_notifications),
             description = stringResource(R.string.new_mail_notifications_summary),
             checked = settings.showNewMailNotifications,
             onCheckedChange = { save(settings.copy(showNewMailNotifications = it)) },
         )
         BatteryOptimizationSettingsItem()
-        PreferenceSwitchRow(
-            title = stringResource(R.string.mark_read_on_open),
-            description = stringResource(R.string.mark_read_on_open_summary),
-            checked = settings.markReadOnOpen,
-            onCheckedChange = { save(settings.copy(markReadOnOpen = it)) },
-        )
-        PreferenceSwitchRow(
-            title = stringResource(R.string.auto_load_remote_images),
-            description = stringResource(R.string.auto_load_remote_images_summary),
-            checked = settings.autoLoadRemoteImages,
-            onCheckedChange = { save(settings.copy(autoLoadRemoteImages = it)) },
-        )
-        Text(stringResource(R.string.swipe_left_action), style = MaterialTheme.typography.titleMedium)
-        ChoiceRow {
-            SwipeAction.entries.forEach { action ->
-                FilterChip(
-                    selected = settings.swipeLeftAction == action,
-                    onClick = { save(settings.copy(swipeLeftAction = action)) },
-                    label = { Text(stringResource(action.labelRes())) },
-                )
-            }
+        Button(onClick = { showAdvancedSettings = !showAdvancedSettings }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(if (showAdvancedSettings) R.string.settings_close_details else R.string.settings_advanced))
         }
-        Text(stringResource(R.string.swipe_right_action), style = MaterialTheme.typography.titleMedium)
-        ChoiceRow {
-            SwipeAction.entries.forEach { action ->
-                FilterChip(
-                    selected = settings.swipeRightAction == action,
-                    onClick = { save(settings.copy(swipeRightAction = action)) },
-                    label = { Text(stringResource(action.labelRes())) },
-                )
+        if (showAdvancedSettings) {
+            Text(stringResource(R.string.settings_background_sync), style = MaterialTheme.typography.titleMedium)
+            PreferenceSwitchRow(
+                title = stringResource(R.string.keep_alive_boot),
+                description = stringResource(R.string.keep_alive_boot_summary),
+                checked = settings.keepAliveAutoStartOnBoot,
+                onCheckedChange = { save(settings.copy(keepAliveAutoStartOnBoot = it)) },
+            )
+            PreferenceSwitchRow(
+                title = stringResource(R.string.keep_alive_watchdog),
+                description = stringResource(R.string.keep_alive_watchdog_summary),
+                checked = settings.keepAliveWatchdogEnabled,
+                onCheckedChange = { save(settings.copy(keepAliveWatchdogEnabled = it)) },
+            )
+            PreferenceSwitchRow(
+                title = stringResource(R.string.sync_wake_lock),
+                description = stringResource(R.string.sync_wake_lock_summary),
+                checked = settings.useWakeLockDuringSync,
+                onCheckedChange = { save(settings.copy(useWakeLockDuringSync = it)) },
+            )
+            PreferenceSwitchRow(
+                title = stringResource(R.string.sync_all_folders),
+                description = stringResource(R.string.sync_all_folders_summary),
+                checked = settings.syncAllFoldersInBackground,
+                onCheckedChange = { save(settings.copy(syncAllFoldersInBackground = it)) },
+            )
+            Text(stringResource(R.string.mail_receive_section_display), style = MaterialTheme.typography.titleMedium)
+            PreferenceSwitchRow(
+                title = stringResource(R.string.mark_read_on_open),
+                description = stringResource(R.string.mark_read_on_open_summary),
+                checked = settings.markReadOnOpen,
+                onCheckedChange = { save(settings.copy(markReadOnOpen = it)) },
+            )
+            PreferenceSwitchRow(
+                title = stringResource(R.string.auto_load_remote_images),
+                description = stringResource(R.string.auto_load_remote_images_summary),
+                checked = settings.autoLoadRemoteImages,
+                onCheckedChange = { save(settings.copy(autoLoadRemoteImages = it)) },
+            )
+            Text(stringResource(R.string.swipe_left_action), style = MaterialTheme.typography.titleMedium)
+            ChoiceRow {
+                SwipeAction.entries.forEach { action ->
+                    FilterChip(
+                        selected = settings.swipeLeftAction == action,
+                        onClick = { save(settings.copy(swipeLeftAction = action)) },
+                        label = { Text(stringResource(action.labelRes())) },
+                    )
+                }
             }
+            Text(stringResource(R.string.swipe_right_action), style = MaterialTheme.typography.titleMedium)
+            ChoiceRow {
+                SwipeAction.entries.forEach { action ->
+                    FilterChip(
+                        selected = settings.swipeRightAction == action,
+                        onClick = { save(settings.copy(swipeRightAction = action)) },
+                        label = { Text(stringResource(action.labelRes())) },
+                    )
+                }
+            }
+            Text(
+                stringResource(R.string.swipe_right_drawer_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            PreferenceSwitchRow(
+                title = stringResource(R.string.confirm_before_deleting),
+                description = stringResource(R.string.confirm_before_deleting_summary),
+                checked = settings.confirmBeforeDeleting,
+                onCheckedChange = { save(settings.copy(confirmBeforeDeleting = it)) },
+            )
         }
-        Text(
-            stringResource(R.string.swipe_right_drawer_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        PreferenceSwitchRow(
-            title = stringResource(R.string.confirm_before_deleting),
-            description = stringResource(R.string.confirm_before_deleting_summary),
-            checked = settings.confirmBeforeDeleting,
-            onCheckedChange = { save(settings.copy(confirmBeforeDeleting = it)) },
-        )
         saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
 }

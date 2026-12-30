@@ -31,6 +31,16 @@ class MailAccountSettingsTest {
         account(imapHost = "imap.example.test\r\nBAD").validate()
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsLineBreaksInDrawerName() {
+        account().copy(drawerName = "Work\nOther").validate()
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsOverlongDrawerName() {
+        account().copy(drawerName = "x".repeat(41)).validate()
+    }
+
     private fun account(
         emailAddress: String = "person@example.test",
         imapPort: Int = 993,

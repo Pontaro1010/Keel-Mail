@@ -137,8 +137,7 @@ internal class ReplyViewModel(
     private fun showSendError(exception: Exception) {
         when (exception) {
             is AuthenticationFailedException -> showError(
-                "SMTP認証に失敗しました。送信サーバーのログイン名とパスワードを確認してください。" +
-                    "2段階認証が有効なGmailでは、アプリパスワードが必要です。",
+                "SMTP認証に失敗しました。送信サーバーのログイン名と認証方式（パスワードまたはOAuth連携）を確認してください。",
             )
             is MessagingException -> showError("SMTPサーバーがメールを受け付けませんでした: ${exception.message}")
             is IOException -> showError("メール設定を読み込めませんでした: ${exception.message}")

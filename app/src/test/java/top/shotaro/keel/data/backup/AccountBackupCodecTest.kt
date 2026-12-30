@@ -54,6 +54,7 @@ class AccountBackupCodecTest {
         id = "account-id",
         emailAddress = "mail@example.com",
         displayName = "Example",
+        drawerName = "Work",
         username = "mail@example.com",
         imapHost = "imap.example.com",
         imapPort = 993,

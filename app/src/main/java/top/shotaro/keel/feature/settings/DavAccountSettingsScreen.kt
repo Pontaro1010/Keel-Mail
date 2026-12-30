@@ -63,6 +63,8 @@ internal fun DavAccountSettingsScreen(
     val contacts by remember(repository) { repository.observeContacts() }.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var adding by rememberSaveable { mutableStateOf(false) }
+    var expandedAccountId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showContacts by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     var url by rememberSaveable { mutableStateOf("") }
     var principalUrl by rememberSaveable { mutableStateOf("") }
@@ -84,77 +86,97 @@ internal fun DavAccountSettingsScreen(
             }
             Text(stringResource(R.string.dav_settings_title), style = MaterialTheme.typography.headlineSmall)
         }
-        Text(stringResource(R.string.dav_settings_summary))
-        Text(stringResource(R.string.calendar_background_sync), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.calendar_background_sync_summary), style = MaterialTheme.typography.bodySmall)
-        Row {
-            Text(
-                stringResource(R.string.calendar_background_sync_enabled),
-                modifier = Modifier.weight(1f),
-            )
-            Switch(
-                checked = calendarSyncSettings.backgroundSyncEnabled,
-                onCheckedChange = { enabled ->
-                    scope.launch {
-                        calendarSyncSettingsStore.save(calendarSyncSettings.copy(backgroundSyncEnabled = enabled))
-                    }
-                },
-            )
-        }
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            CalendarSyncSettings.intervalsMinutes.forEach { interval ->
-                FilterChip(
-                    selected = calendarSyncSettings.intervalMinutes == interval,
-                    onClick = {
-                        scope.launch {
-                            calendarSyncSettingsStore.save(calendarSyncSettings.copy(intervalMinutes = interval))
-                        }
-                    },
-                    label = {
-                        Text(
-                            when (interval) {
-                                60 -> stringResource(R.string.calendar_sync_interval_hour)
-                                360 -> stringResource(R.string.calendar_sync_interval_six_hours)
-                                1_440 -> stringResource(R.string.calendar_sync_interval_day)
-                                else -> stringResource(R.string.calendar_sync_interval_minutes, interval)
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.calendar_background_sync), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.calendar_background_sync_summary), style = MaterialTheme.typography.bodySmall)
+                Row {
+                    Text(
+                        stringResource(R.string.calendar_background_sync_enabled),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = calendarSyncSettings.backgroundSyncEnabled,
+                        onCheckedChange = { enabled ->
+                            scope.launch {
+                                calendarSyncSettingsStore.save(calendarSyncSettings.copy(backgroundSyncEnabled = enabled))
+                            }
+                        },
+                    )
+                }
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    CalendarSyncSettings.intervalsMinutes.forEach { interval ->
+                        FilterChip(
+                            selected = calendarSyncSettings.intervalMinutes == interval,
+                            onClick = {
+                                scope.launch {
+                                    calendarSyncSettingsStore.save(calendarSyncSettings.copy(intervalMinutes = interval))
+                                }
+                            },
+                            label = {
+                                Text(
+                                    when (interval) {
+                                        60 -> stringResource(R.string.calendar_sync_interval_hour)
+                                        360 -> stringResource(R.string.calendar_sync_interval_six_hours)
+                                        1_440 -> stringResource(R.string.calendar_sync_interval_day)
+                                        else -> stringResource(R.string.calendar_sync_interval_minutes, interval)
+                                    },
+                                )
                             },
                         )
-                    },
-                )
+                    }
+                }
             }
         }
         accounts.forEach { account ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(account.displayName.ifBlank { account.username }, style = MaterialTheme.typography.titleMedium)
-                    Text(account.serverUrl, style = MaterialTheme.typography.bodySmall)
-                    Button(
-                        enabled = !syncing,
-                        onClick = {
-                            syncing = true
-                            error = null
-                            status = null
-                            scope.launch {
-                                try {
-                                    val syncResult = repository.synchronize(account)
-                                    status = "同期しました: カレンダー ${syncResult.calendars.size} 件、予定 ${syncResult.events.size} 件、連絡先 ${syncResult.contacts.size} 件"
-                                } catch (exception: Exception) {
-                                    error = exception.message ?: "DAV 同期に失敗しました。"
-                                } finally {
-                                    syncing = false
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            enabled = !syncing,
+                            onClick = {
+                                syncing = true
+                                error = null
+                                status = null
+                                scope.launch {
+                                    try {
+                                        val syncResult = repository.synchronize(account)
+                                        status = "同期しました: カレンダー ${syncResult.calendars.size} 件、予定 ${syncResult.events.size} 件、連絡先 ${syncResult.contacts.size} 件"
+                                    } catch (exception: Exception) {
+                                        error = exception.message ?: "DAV 同期に失敗しました。"
+                                    } finally {
+                                        syncing = false
+                                    }
                                 }
-                            }
-                        },
-                    ) { Text(if (syncing) "同期中…" else "今すぐ同期") }
-                    TextButton(onClick = {
-                        scope.launch {
-                            store.remove(account.id)
-                            credentials.removePassword(account.credentialKeyId())
+                            },
+                        ) { Text(if (syncing) "同期中…" else "今すぐ同期") }
+                        TextButton(onClick = {
+                            expandedAccountId = if (expandedAccountId == account.id) null else account.id
+                        }) {
+                            Text(stringResource(if (expandedAccountId == account.id) R.string.settings_close_details else R.string.settings_show_details))
                         }
-                    }) { Text(stringResource(R.string.calendar_delete)) }
+                    }
+                    if (expandedAccountId == account.id) {
+                        Text(account.serverUrl, style = MaterialTheme.typography.bodySmall)
+                        val serviceLabel = when (account.serviceType) {
+                            DavServiceType.CALDAV_AND_CARDDAV -> "CalDAV + CardDAV"
+                            DavServiceType.CALDAV -> "CalDAV"
+                            DavServiceType.CARDDAV -> "CardDAV"
+                            DavServiceType.WEBDAV -> "WebDAV"
+                        }
+                        Text("$serviceLabel · ${account.username}", style = MaterialTheme.typography.bodySmall)
+                        account.principalUrl?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        TextButton(onClick = {
+                            scope.launch {
+                                store.remove(account.id)
+                                credentials.removePassword(account.credentialKeyId())
+                            }
+                        }) { Text(stringResource(R.string.calendar_delete)) }
+                    }
                 }
             }
         }
@@ -162,6 +184,27 @@ internal fun DavAccountSettingsScreen(
             Button(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dav_add)) }
         } else {
             Text("DAV アカウントを追加", style = MaterialTheme.typography.titleLarge)
+            Text("サービス", style = MaterialTheme.typography.titleMedium)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                DavServiceType.entries.forEach { service ->
+                    FilterChip(
+                        selected = type == service,
+                        onClick = { type = service },
+                        label = {
+                            Text(when (service) {
+                                DavServiceType.CALDAV_AND_CARDDAV -> "CalDAV + CardDAV"
+                                DavServiceType.CALDAV -> "CalDAV"
+                                DavServiceType.CARDDAV -> "CardDAV"
+                                DavServiceType.WEBDAV -> "WebDAV"
+                            })
+                        },
+                    )
+                }
+            }
+            Text("接続先", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.dav_display_name)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(url, { url = it }, label = { Text(stringResource(R.string.dav_server_url)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
             if (type == DavServiceType.CALDAV || type == DavServiceType.CALDAV_AND_CARDDAV) {
@@ -175,25 +218,9 @@ internal fun DavAccountSettingsScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 )
             }
+            Text("ログイン", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(username, { username = it }, label = { Text(stringResource(R.string.account_username)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(password, { password = it }, label = { Text(stringResource(R.string.account_password)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                DavServiceType.entries.forEach { service ->
-                    FilterChip(
-                        selected = type == service,
-                        onClick = { type = service },
-                        label = {
-                            Text(when (service) {
-                                DavServiceType.CALDAV_AND_CARDDAV -> "両方"
-                                DavServiceType.CALDAV -> "CalDAV"
-                                DavServiceType.CARDDAV -> "CardDAV"
-                                DavServiceType.WEBDAV -> "WebDAV"
-                            })
-                        },
-                    )
-                }
-            }
-            Text("Server AddressとPrincipal URLは https:// で始めてください。Principal URLはPurelymailのアカウント設定に表示された値をそのまま使います。", style = MaterialTheme.typography.bodySmall)
             Button(
                 enabled = url.isNotBlank() && username.isNotBlank() && password.isNotEmpty(),
                 onClick = {
@@ -224,12 +251,22 @@ internal fun DavAccountSettingsScreen(
             TextButton(onClick = { adding = false; password = "" }) { Text(stringResource(R.string.account_cancel)) }
         }
         if (contacts.isNotEmpty()) {
-            Text(stringResource(R.string.dav_synced_contacts), style = MaterialTheme.typography.titleMedium)
-            contacts.forEach { contact ->
-                androidx.compose.material3.ListItem(
-                    headlineContent = { Text(contact.displayName) },
-                    supportingContent = { Text(listOf(contact.email, contact.phone, contact.organization).filter(String::isNotBlank).joinToString(" · ")) },
+            TextButton(onClick = { showContacts = !showContacts }) {
+                Text(
+                    if (showContacts) {
+                        stringResource(R.string.settings_close_details)
+                    } else {
+                        stringResource(R.string.dav_synced_contacts) + " (${contacts.size})"
+                    },
                 )
+            }
+            if (showContacts) {
+                contacts.forEach { contact ->
+                    androidx.compose.material3.ListItem(
+                        headlineContent = { Text(contact.displayName) },
+                        supportingContent = { Text(listOf(contact.email, contact.phone, contact.organization).filter(String::isNotBlank).joinToString(" · ")) },
+                    )
+                }
             }
         }
         status?.let { Text(it, color = MaterialTheme.colorScheme.primary) }

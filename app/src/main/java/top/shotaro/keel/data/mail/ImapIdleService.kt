@@ -30,6 +30,7 @@ import top.shotaro.keel.data.mail.imap.ImapAuthenticationException
 import top.shotaro.keel.data.mail.imap.ImapWireSession
 import top.shotaro.keel.data.preferences.AccountSettingsStore
 import top.shotaro.keel.data.preferences.MailAccountSettings
+import top.shotaro.keel.data.preferences.MailAuthType
 import top.shotaro.keel.data.preferences.MailBehaviorSettingsStore
 import top.shotaro.keel.data.security.AndroidKeystoreCredentialStore
 import java.io.IOException
@@ -150,8 +151,18 @@ class ImapIdleService : Service() {
                 awaitIdle(account)
                 retryDelayMillis = INITIAL_RETRY_DELAY_MILLIS
             } catch (exception: ImapAuthenticationException) {
+                MailConnectionDiagnostics.failed("IMAP-IDLE", account, "authentication", exception)
+                val accountHint = when (account.authType) {
+                    MailAuthType.GMAIL_OAUTH ->
+                        "Gmail OAuth連携を再認証し、Gmailメールへのアクセスを許可してください。"
+                    MailAuthType.OUTLOOK_OAUTH ->
+                        "Outlookアカウントを再連携し、メールアクセスを許可してください。"
+                    MailAuthType.PASSWORD -> "アカウント設定のユーザー名とパスワードを確認してください。"
+                }
+                val responseCode = exception.responseCode?.let { " ($it)" }.orEmpty() +
+                    exception.googleOAuthStatus?.let { " (Google status $it)" }.orEmpty()
                 updateServiceNotification(
-                    "IMAP認証に失敗しました。アカウント設定とアプリパスワードを確認してください",
+                    "IMAP認証に失敗しました$responseCode。$accountHint",
                 )
                 delay(MAX_RETRY_DELAY_MILLIS)
             } catch (_: SocketTimeoutException) {
@@ -159,7 +170,7 @@ class ImapIdleService : Service() {
                 retryDelayMillis = INITIAL_RETRY_DELAY_MILLIS
             } catch (exception: IOException) {
                 MailConnectionDiagnostics.failed("IMAP-IDLE", account, "connection", exception)
-                updateServiceNotification("接続が不安定です。ネットワークを確認しています")
+                updateServiceNotification("新着メール監視を再接続しています")
                 delay(retryDelayMillis)
                 retryDelayMillis = min(retryDelayMillis * 2, MAX_RETRY_DELAY_MILLIS)
             } catch (exception: GeneralSecurityException) {
@@ -167,6 +178,10 @@ class ImapIdleService : Service() {
                 delay(MAX_RETRY_DELAY_MILLIS)
             } catch (exception: IllegalStateException) {
                 updateServiceNotification("アカウント認証情報を確認してください")
+                delay(MAX_RETRY_DELAY_MILLIS)
+            } catch (exception: IllegalArgumentException) {
+                MailConnectionDiagnostics.failed("IMAP-IDLE", account, "configuration", exception)
+                updateServiceNotification(exception.message ?: "アカウント設定を確認してください")
                 delay(MAX_RETRY_DELAY_MILLIS)
             }
         }
@@ -188,6 +203,7 @@ class ImapIdleService : Service() {
             activeSessions[account.id] = session
             try {
                 MailConnectionDiagnostics.connected("IMAP-IDLE", account)
+                updateServiceNotification("新着メールを監視しています")
                 try {
                     session.selectMailbox(INBOX)
                 } catch (exception: IOException) {
@@ -203,7 +219,9 @@ class ImapIdleService : Service() {
                             session.noop()
                         }
                     } catch (exception: IOException) {
-                        MailConnectionDiagnostics.failed("IMAP-IDLE", account, "IDLE", exception)
+                        if (exception !is SocketTimeoutException) {
+                            MailConnectionDiagnostics.failed("IMAP-IDLE", account, "IDLE", exception)
+                        }
                         throw exception
                     }
                     if (hasNewMessages) {
@@ -214,15 +232,17 @@ class ImapIdleService : Service() {
                                 "$packageName:imap-sync",
                             )?.apply { acquire(SYNC_WAKE_LOCK_TIMEOUT_MILLIS) }
                         } else null
-                        val count = try {
-                            syncRepository.syncAllMailboxes(
+                        val newMessages = try {
+                            syncRepository.syncAllMailboxesWithNewMessages(
                                 account.id,
                                 includeAllFolders = settings.syncAllFoldersInBackground,
                             )
                         } finally {
                             if (wakeLock?.isHeld == true) wakeLock.release()
                         }
-                        if (count > 0 && settings.showNewMailNotifications) NewMailNotifier.notify(this@ImapIdleService, count)
+                        if (newMessages.isNotEmpty() && settings.showNewMailNotifications) {
+                            NewMailNotifier.notify(this@ImapIdleService, newMessages)
+                        }
                     }
                 }
             } finally {

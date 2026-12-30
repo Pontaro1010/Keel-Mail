@@ -10,6 +10,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.flow.first
 import top.shotaro.keel.data.local.KeelMailDatabase
+import top.shotaro.keel.data.local.StoredEmail
 import top.shotaro.keel.data.preferences.AccountSettingsStore
 import top.shotaro.keel.data.preferences.MailBehaviorSettingsStore
 import top.shotaro.keel.data.security.AndroidKeystoreCredentialStore
@@ -31,11 +32,14 @@ class PeriodicMailSyncWorker(
             context = applicationContext,
         )
         return try {
-            var newMessageCount = 0
+            val newMessages = mutableListOf<StoredEmail>()
             accounts.forEach { account ->
-                newMessageCount += repository.syncAllMailboxes(account.id, behavior.syncAllFoldersInBackground)
+                newMessages += repository.syncAllMailboxesWithNewMessages(
+                    account.id,
+                    behavior.syncAllFoldersInBackground,
+                )
             }
-            if (behavior.showNewMailNotifications) NewMailNotifier.notify(applicationContext, newMessageCount)
+            if (behavior.showNewMailNotifications) NewMailNotifier.notify(applicationContext, newMessages)
             Result.success()
         } catch (_: Exception) {
             if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()

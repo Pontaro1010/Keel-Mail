@@ -29,7 +29,7 @@ data class DecodedAccountBackup(
 
 object AccountBackupCodec {
     private const val MAGIC = "KEELMAIL-BACKUP"
-    private const val VERSION = 2
+    private const val VERSION = 3
     private const val KDF_ITERATIONS = 210_000
     private const val SALT_BYTES = 16
     private const val IV_BYTES = 12
@@ -58,6 +58,7 @@ object AccountBackupCodec {
                     output.writeString(account.id)
                     output.writeString(account.emailAddress)
                     output.writeString(account.displayName)
+                    output.writeString(account.drawerName)
                     output.writeString(account.username)
                     output.writeString(account.imapHost)
                     output.writeInt(account.imapPort)
@@ -137,6 +138,7 @@ object AccountBackupCodec {
                     id = input.readString(),
                     emailAddress = input.readString(),
                     displayName = input.readString(),
+                    drawerName = if (version >= 3) input.readString() else "",
                     username = input.readString(),
                     imapHost = input.readString(),
                     imapPort = input.readInt(),

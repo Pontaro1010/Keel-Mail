@@ -13,6 +13,9 @@ captures/
 # Local signing material and generated packages
 *.jks
 *.keystore
+*.pem
+*.p12
 signing.properties
+secrets.properties
 *.apk
 *.aab
