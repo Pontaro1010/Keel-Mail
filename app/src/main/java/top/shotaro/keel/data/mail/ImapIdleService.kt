@@ -173,9 +173,10 @@ class ImapIdleService : Service() {
     }
 
     private suspend fun awaitIdle(account: MailAccountSettings) {
-        val storedPassword = credentialStore.password(account.id)
-            ?: throw IllegalStateException("No saved credentials exist for mail account '${account.id}'")
-        val password = normalizeMailPassword(account, storedPassword)
+        val storedPassword = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) {
+            credentialStore.password(account.id) ?: throw IllegalStateException("No saved credentials exist for mail account '${account.id}'")
+        } else top.shotaro.keel.data.security.OAuthTokenProvider(credentialStore).accessToken(account)
+        val password = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) normalizeMailPassword(account, storedPassword) else storedPassword
         withContext(Dispatchers.IO) {
             MailConnectionDiagnostics.connecting("IMAP-IDLE", account)
             val session = try {

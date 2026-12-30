@@ -3,6 +3,7 @@ package top.shotaro.keel.data.mail
 import jakarta.mail.Session
 import jakarta.mail.Transport
 import top.shotaro.keel.data.preferences.MailAccountSettings
+import top.shotaro.keel.data.preferences.MailAuthType
 import top.shotaro.keel.data.preferences.TransportSecurity
 import java.util.Properties
 
@@ -17,7 +18,7 @@ class MailSessionFactory {
         setProperty("mail.smtp.host", account.smtpHost)
         setProperty("mail.smtp.port", account.smtpPort.toString())
         setProperty("mail.smtp.auth", "true")
-        setProperty("mail.smtp.auth.mechanisms", PASSWORD_AUTH_MECHANISMS)
+        setProperty("mail.smtp.auth.mechanisms", if (account.authType == MailAuthType.PASSWORD) PASSWORD_AUTH_MECHANISMS else "XOAUTH2")
         setProperty("mail.smtp.connectiontimeout", SOCKET_TIMEOUT_MILLIS.toString())
         setProperty("mail.smtp.timeout", SOCKET_TIMEOUT_MILLIS.toString())
         setProperty("mail.smtp.writetimeout", SOCKET_TIMEOUT_MILLIS.toString())

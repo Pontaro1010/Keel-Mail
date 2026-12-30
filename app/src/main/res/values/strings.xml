@@ -317,6 +317,8 @@
     <string name="account_backup_invalid_error">バックアップ内容を確認してください。</string>
     <string name="account_backup_open_error">バックアップファイルを開けませんでした。</string>
     <string name="account_backup_too_large">バックアップファイルが大きすぎます。</string>
+    <string name="account_sign_in_gmail">Gmailでサインイン</string>
+    <string name="account_sign_in_outlook">Outlookでサインイン</string>
     <string name="account_cancel">キャンセル</string>
     <string name="account_icon_color">アカウントアイコンの色</string>
     <string name="account_icon_color_default">既定</string>

@@ -1,6 +1,7 @@
 package top.shotaro.keel.data.mail.imap
 
 import top.shotaro.keel.data.preferences.MailAccountSettings
+import top.shotaro.keel.data.preferences.MailAuthType
 import top.shotaro.keel.data.preferences.TransportSecurity
 import top.shotaro.keel.domain.mail.MailFolder
 import top.shotaro.keel.domain.mail.MailFolderRole
@@ -62,7 +63,7 @@ internal class ImapWireSession(
         }
         this.capabilities = capabilities
 
-        if (!preauthenticated) authenticate(account.username, password, capabilities)
+        if (!preauthenticated) authenticate(account, password, capabilities)
         authenticated = true
     }
 
@@ -303,7 +304,23 @@ internal class ImapWireSession(
         }
     }
 
-    private fun authenticate(username: String, password: String, capabilities: Set<String>) {
+    private fun authenticate(account: MailAccountSettings, password: String, capabilities: Set<String>) {
+        val username = account.username
+        if (account.authType != MailAuthType.PASSWORD) {
+            if ("AUTH=XOAUTH2" !in capabilities) throw ImapAuthenticationException("XOAUTH2 not supported")
+            val payload = ("user=$username" + 1.toChar() + "auth=Bearer $password" + 1.toChar() + 1.toChar())
+                .toByteArray(StandardCharsets.UTF_8)
+            val tag = nextTag()
+            writeLine("$tag AUTHENTICATE XOAUTH2 " + Base64.getEncoder().encodeToString(payload))
+            val response = responseReader.readResponse()
+            if (response.text.startsWith("+")) {
+                writeLine("")
+                requireTaggedOk(readUntilTag(tag, listOf(response)).last(), tag, "AUTHENTICATE XOAUTH2")
+            } else {
+                requireTaggedOk(response, tag, "AUTHENTICATE XOAUTH2")
+            }
+            return
+        }
         if ("AUTH=PLAIN" in capabilities) {
             val tag = nextTag()
             writeLine("$tag AUTHENTICATE PLAIN")

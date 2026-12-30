@@ -1,6 +1,8 @@
 package top.shotaro.keel.feature.settings
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -92,6 +94,7 @@ import top.shotaro.keel.data.preferences.MailBehaviorSettings
 import top.shotaro.keel.data.preferences.MailBehaviorSettingsStore
 import top.shotaro.keel.data.preferences.MailAccountSettings
 import top.shotaro.keel.data.security.AndroidKeystoreCredentialStore
+import top.shotaro.keel.data.security.OAuthCallbackActivity
 import top.shotaro.keel.data.preferences.TransportSecurity
 import top.shotaro.keel.feature.calendar.CalendarSettingsScreen
 import java.io.IOException
@@ -102,6 +105,12 @@ import kotlin.math.PI
 
 private enum class SettingsSection { HOME, ACCOUNT, DAV, APPEARANCE, RECEIVE, SEND, SECURITY, CALENDAR, TOOLS, APP_INFO }
 private val ACCOUNT_ICON_COLORS = listOf(0xFF546E7A, 0xFF1E88E5, 0xFF43A047, 0xFF8E24AA, 0xFFEF6C00).map(Long::toInt)
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
 
 @Composable
 internal fun AccountSettingsScreen(
@@ -652,6 +661,8 @@ private fun AccountSettingsContent(
             }
         }
         if (isAddingAccount) {
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { context.findActivity()?.let { OAuthCallbackActivity.begin(it, OAuthCallbackActivity.PROVIDER_GOOGLE) } }) { Text(stringResource(R.string.account_sign_in_gmail)) }
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { context.findActivity()?.let { OAuthCallbackActivity.begin(it, OAuthCallbackActivity.PROVIDER_MICROSOFT) } }) { Text(stringResource(R.string.account_sign_in_outlook)) }
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(stringResource(R.string.account_add), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { isAddingAccount = false }) { Text(stringResource(R.string.account_cancel)) }

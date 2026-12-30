@@ -18,6 +18,7 @@ android {
         versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["appAuthRedirectScheme"] = "top.shotaro.keel"
     }
 
     buildTypes {
@@ -63,6 +64,7 @@ dependencies {
     implementation(libs.angus.mail)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.okhttp)
+    implementation(libs.appauth)
     ksp(libs.androidx.room.compiler)
 
     testImplementation(libs.junit)

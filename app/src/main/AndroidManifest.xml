@@ -36,6 +36,23 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".data.security.OAuthCallbackActivity" android:exported="false" />
+        <activity
+            android:name="net.openid.appauth.RedirectUriReceiverActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.googleusercontent.apps.645719227584-5gtlg8fcf1umuj1mr83p4q8jjms6lpa7" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="msauth" android:host="top.shotaro.keel" android:path="/E6PJyYFPEYxke1YVh1jxuafgKFI=" />
+            </intent-filter>
+        </activity>
         <service
             android:name=".data.mail.ImapIdleService"
             android:exported="false"

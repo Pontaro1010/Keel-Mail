@@ -29,6 +29,14 @@ Open the project in Android Studio, or run these commands from the repository ro
 
 `local.properties` is machine-specific and ignored by Git. Android Studio can generate it for the local SDK installation. Runtime permissions for calendar access and notifications are requested by the app when needed.
 
+## Mail OAuth / メールOAuth
+
+Gmail and Outlook accounts can be added with OAuth 2.0 Authorization Code + PKCE. Keel Mail stores refresh tokens encrypted with Android Keystore and uses XOAUTH2 for IMAP and SMTP.
+
+Gmail's OAuth consent screen is currently in Testing. Google blocks sign-in for accounts that are not listed as test users. Google Android OAuth uses the reverse-client-ID redirect `com.googleusercontent.apps.645719227584-5gtlg8fcf1umuj1mr83p4q8jjms6lpa7:/oauth2redirect`. To fix `Error 400: invalid_request` (“Custom URI scheme is not enabled for your Android client”), open Google Cloud Console in a browser, go to **Google Auth Platform → Clients**, select the app's Android OAuth client, enable **Advanced settings → Enable custom URI scheme**, and save. No separate Web OAuth client or redirect-URI registration is needed for this fix. Microsoft uses the registered `msauth://top.shotaro.keel/E6PJyYFPEYxke1YVh1jxuafgKFI%3D` redirect and the `common` authority.
+
+GmailのOAuth同意画面は「テスト中」のため、テストユーザーに登録されていないアカウントではGoogleによりサインインがブロックされます。Google Android OAuthは逆順クライアントIDの `com.googleusercontent.apps.645719227584-5gtlg8fcf1umuj1mr83p4q8jjms6lpa7:/oauth2redirect` を使います。`Error 400: invalid_request`（“Custom URI scheme is not enabled for your Android client”）が出た場合は、ブラウザでGoogle Cloud Consoleを開き、**Google Auth Platform → Clients** からアプリのAndroid OAuthクライアントを選択し、**Advanced settings → Enable custom URI scheme** を有効にして保存してください。この修正にWeb OAuthクライアントの作成やリダイレクトURIの登録は不要です。Microsoftは登録済みの `msauth://top.shotaro.keel/E6PJyYFPEYxke1YVh1jxuafgKFI%3D` と `common` authorityを使います。
+
 ## Security / セキュリティ
 
 Use your own mail and CalDAV credentials. Do not commit credentials, signing keys, `local.properties`, or production secrets. Report security issues privately to the repository maintainer rather than including account details or server logs in a public issue.

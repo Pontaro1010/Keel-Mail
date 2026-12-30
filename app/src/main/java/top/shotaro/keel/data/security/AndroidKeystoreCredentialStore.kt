@@ -24,6 +24,8 @@ import javax.crypto.spec.GCMParameterSpec
 
 private val Context.credentialDataStore by preferencesDataStore(name = "mail_credentials")
 
+data class StoredOAuthTokens(val accessToken: String, val refreshToken: String, val expiresAtEpochSeconds: Long)
+
 class AndroidKeystoreCredentialStore(context: Context) {
     private val dataStore: DataStore<Preferences> = context.applicationContext.credentialDataStore
 
@@ -39,8 +41,25 @@ class AndroidKeystoreCredentialStore(context: Context) {
         return withContext(Dispatchers.IO) { decrypt(accountId, encrypted) }
     }
 
+    suspend fun saveOAuthTokens(accountId: String, tokens: StoredOAuthTokens) {
+        require(tokens.accessToken.isNotBlank() && tokens.refreshToken.isNotBlank())
+        val serialized = listOf(tokens.accessToken, tokens.refreshToken, tokens.expiresAtEpochSeconds).joinToString("\\n")
+        val encrypted = withContext(Dispatchers.IO) { encrypt(accountId, serialized) }
+        dataStore.edit { it[oAuthKey(accountId)] = encrypted }
+    }
+
+    suspend fun oauthTokens(accountId: String): StoredOAuthTokens? {
+        val encrypted = dataStore.data.first()[oAuthKey(accountId)] ?: return null
+        val values = withContext(Dispatchers.IO) { decrypt(accountId, encrypted) }.split("\\n")
+        if (values.size != 3) throw GeneralSecurityException("Stored OAuth credential is invalid")
+        return StoredOAuthTokens(values[0], values[1], values[2].toLongOrNull() ?: 0L)
+    }
+
     suspend fun removePassword(accountId: String) {
-        dataStore.edit { preferences -> preferences.remove(credentialKey(accountId)) }
+        dataStore.edit { preferences ->
+            preferences.remove(credentialKey(accountId))
+            preferences.remove(oAuthKey(accountId))
+        }
         withContext(Dispatchers.IO) {
             val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
             keyStore.deleteEntry(keyAlias(accountId))
@@ -98,6 +117,7 @@ class AndroidKeystoreCredentialStore(context: Context) {
     }
 
     private fun credentialKey(accountId: String) = stringPreferencesKey("credential.$accountId")
+    private fun oAuthKey(accountId: String) = stringPreferencesKey("oauth.$accountId")
 
     private companion object {
         const val ANDROID_KEY_STORE = "AndroidKeyStore"

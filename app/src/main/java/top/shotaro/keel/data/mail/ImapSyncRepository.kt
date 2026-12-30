@@ -32,9 +32,10 @@ internal class ImapSyncRepository(
     suspend fun listMailboxes(accountId: String): List<MailFolder> {
         val account = accountSettingsStore.accounts.first().firstOrNull { it.id == accountId }
             ?: throw IllegalArgumentException("Mail account '$accountId' was not found")
-        val storedPassword = credentialStore.password(accountId)
-            ?: throw IllegalStateException("No saved credentials exist for mail account '$accountId'")
-        val password = normalizeMailPassword(account, storedPassword)
+        val storedPassword = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) {
+            credentialStore.password(accountId) ?: throw IllegalStateException("No saved credentials exist for mail account '$accountId'")
+        } else top.shotaro.keel.data.security.OAuthTokenProvider(credentialStore).accessToken(account)
+        val password = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) normalizeMailPassword(account, storedPassword) else storedPassword
 
         return withContext(Dispatchers.IO) {
             MailConnectionDiagnostics.connecting("IMAP", account)
@@ -54,9 +55,10 @@ internal class ImapSyncRepository(
     suspend fun syncAllMailboxes(accountId: String, includeAllFolders: Boolean = true): Int {
         val account = accountSettingsStore.accounts.first().firstOrNull { it.id == accountId }
             ?: throw IllegalArgumentException("Mail account '$accountId' was not found")
-        val storedPassword = credentialStore.password(accountId)
-            ?: throw IllegalStateException("No saved credentials exist for mail account '$accountId'")
-        val password = normalizeMailPassword(account, storedPassword)
+        val storedPassword = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) {
+            credentialStore.password(accountId) ?: throw IllegalStateException("No saved credentials exist for mail account '$accountId'")
+        } else top.shotaro.keel.data.security.OAuthTokenProvider(credentialStore).accessToken(account)
+        val password = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) normalizeMailPassword(account, storedPassword) else storedPassword
 
         return withContext(Dispatchers.IO) {
             MailConnectionDiagnostics.connecting("IMAP", account)
@@ -103,9 +105,10 @@ internal class ImapSyncRepository(
     suspend fun syncFolder(accountId: String, folder: String): Int {
         val account = accountSettingsStore.accounts.first().firstOrNull { it.id == accountId }
             ?: throw IllegalArgumentException("Mail account '$accountId' was not found")
-        val storedPassword = credentialStore.password(accountId)
-            ?: throw IllegalStateException("No saved credentials exist for mail account '$accountId'")
-        val password = normalizeMailPassword(account, storedPassword)
+        val storedPassword = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) {
+            credentialStore.password(accountId) ?: throw IllegalStateException("No saved credentials exist for mail account '$accountId'")
+        } else top.shotaro.keel.data.security.OAuthTokenProvider(credentialStore).accessToken(account)
+        val password = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) normalizeMailPassword(account, storedPassword) else storedPassword
 
         return withContext(Dispatchers.IO) {
             MailConnectionDiagnostics.connecting("IMAP", account)
@@ -198,9 +201,10 @@ internal class ImapSyncRepository(
     suspend fun refreshRecipientHeaders(message: top.shotaro.keel.domain.mail.MailMessage) {
         val account = accountSettingsStore.accounts.first().firstOrNull { it.id == message.accountId }
             ?: throw IllegalArgumentException("Mail account '${message.accountId}' was not found")
-        val storedPassword = credentialStore.password(account.id)
-            ?: throw IllegalStateException("No saved credentials exist for mail account '${account.id}'")
-        val password = normalizeMailPassword(account, storedPassword)
+        val storedPassword = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) {
+            credentialStore.password(account.id) ?: throw IllegalStateException("No saved credentials exist for mail account '${account.id}'")
+        } else top.shotaro.keel.data.security.OAuthTokenProvider(credentialStore).accessToken(account)
+        val password = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) normalizeMailPassword(account, storedPassword) else storedPassword
 
         withContext(Dispatchers.IO) {
             val session = withImapFailure(account, "connect") {
@@ -232,9 +236,10 @@ internal class ImapSyncRepository(
     suspend fun setUnread(message: top.shotaro.keel.domain.mail.MailMessage, isUnread: Boolean) {
         val account = accountSettingsStore.accounts.first().firstOrNull { it.id == message.accountId }
             ?: throw IllegalArgumentException("Mail account '${message.accountId}' was not found")
-        val storedPassword = credentialStore.password(account.id)
-            ?: throw IllegalStateException("No saved credentials exist for mail account '${account.id}'")
-        val password = normalizeMailPassword(account, storedPassword)
+        val storedPassword = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) {
+            credentialStore.password(account.id) ?: throw IllegalStateException("No saved credentials exist for mail account '${account.id}'")
+        } else top.shotaro.keel.data.security.OAuthTokenProvider(credentialStore).accessToken(account)
+        val password = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) normalizeMailPassword(account, storedPassword) else storedPassword
 
         withContext(Dispatchers.IO) {
             val session = withImapFailure(account, "connect") {
@@ -264,9 +269,10 @@ internal class ImapSyncRepository(
     suspend fun setStarred(message: top.shotaro.keel.domain.mail.MailMessage, isStarred: Boolean) {
         val account = accountSettingsStore.accounts.first().firstOrNull { it.id == message.accountId }
             ?: throw IllegalArgumentException("Mail account '${message.accountId}' was not found")
-        val storedPassword = credentialStore.password(account.id)
-            ?: throw IllegalStateException("No saved credentials exist for mail account '${account.id}'")
-        val password = normalizeMailPassword(account, storedPassword)
+        val storedPassword = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) {
+            credentialStore.password(account.id) ?: throw IllegalStateException("No saved credentials exist for mail account '${account.id}'")
+        } else top.shotaro.keel.data.security.OAuthTokenProvider(credentialStore).accessToken(account)
+        val password = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) normalizeMailPassword(account, storedPassword) else storedPassword
 
         withContext(Dispatchers.IO) {
             val session = withImapFailure(account, "connect") {
@@ -296,9 +302,10 @@ internal class ImapSyncRepository(
     suspend fun deleteMessage(message: top.shotaro.keel.domain.mail.MailMessage) {
         val account = accountSettingsStore.accounts.first().firstOrNull { it.id == message.accountId }
             ?: throw IllegalArgumentException("Mail account '${message.accountId}' was not found")
-        val storedPassword = credentialStore.password(account.id)
-            ?: throw IllegalStateException("No saved credentials exist for mail account '${account.id}'")
-        val password = normalizeMailPassword(account, storedPassword)
+        val storedPassword = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) {
+            credentialStore.password(account.id) ?: throw IllegalStateException("No saved credentials exist for mail account '${account.id}'")
+        } else top.shotaro.keel.data.security.OAuthTokenProvider(credentialStore).accessToken(account)
+        val password = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) normalizeMailPassword(account, storedPassword) else storedPassword
 
         withContext(Dispatchers.IO) {
             val session = withImapFailure(account, "connect") {

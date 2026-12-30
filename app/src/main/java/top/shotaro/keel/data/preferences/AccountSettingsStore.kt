@@ -21,6 +21,8 @@ enum class TransportSecurity {
     STARTTLS,
 }
 
+enum class MailAuthType { PASSWORD, GMAIL_OAUTH, OUTLOOK_OAUTH }
+
 data class MailAccountSettings(
     val id: String,
     val emailAddress: String,
@@ -34,6 +36,7 @@ data class MailAccountSettings(
     val smtpSecurity: TransportSecurity,
     val iconColorArgb: Int? = null,
     val iconImageUri: String? = null,
+    val authType: MailAuthType = MailAuthType.PASSWORD,
 )
 
 class AccountSettingsStore(context: Context) {
@@ -52,6 +55,9 @@ class AccountSettingsStore(context: Context) {
                 smtpHost = preferences.requiredString(id, "smtp_host"),
                 smtpPort = preferences.requiredInt(id, "smtp_port"),
                 smtpSecurity = preferences.requiredSecurity(id, "smtp_security"),
+                authType = preferences[stringPreferencesKey(key(id, "auth_type"))]
+                    ?.let { stored -> MailAuthType.entries.firstOrNull { it.name == stored } }
+                    ?: MailAuthType.PASSWORD,
                 iconColorArgb = preferences[intPreferencesKey(key(id, "icon_color_argb"))],
                 iconImageUri = preferences[stringPreferencesKey(key(id, "icon_image_uri"))],
             )
@@ -72,6 +78,7 @@ class AccountSettingsStore(context: Context) {
             preferences[stringPreferencesKey(key(account.id, "smtp_host"))] = account.smtpHost
             preferences[intPreferencesKey(key(account.id, "smtp_port"))] = account.smtpPort
             preferences[stringPreferencesKey(key(account.id, "smtp_security"))] = account.smtpSecurity.name
+            preferences[stringPreferencesKey(key(account.id, "auth_type"))] = account.authType.name
             account.iconColorArgb?.let { preferences[intPreferencesKey(key(account.id, "icon_color_argb"))] = it }
                 ?: preferences.remove(intPreferencesKey(key(account.id, "icon_color_argb")))
             account.iconImageUri?.let { preferences[stringPreferencesKey(key(account.id, "icon_image_uri"))] = it }

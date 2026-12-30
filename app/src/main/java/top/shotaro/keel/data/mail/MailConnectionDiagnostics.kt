@@ -20,7 +20,7 @@ internal object MailConnectionDiagnostics {
         Log.i(
             TAG,
             "$protocol connection starting account=${account.id.take(8)} host=$safeHost port=$port " +
-                "security=$security auth=PLAIN/LOGIN",
+                "security=$security auth=${if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) "PLAIN/LOGIN" else "XOAUTH2"}",
         )
     }
 
