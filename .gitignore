@@ -17,5 +17,7 @@ captures/
 *.p12
 signing.properties
 secrets.properties
+key.properties
+.env
 *.apk
 *.aab

@@ -4,6 +4,13 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Release 署名は環境変数で渡す (GitHub Actions の Secrets から)。
+// keystore 本体やパスワードをリポジトリに含めないこと。
+//   ANDROID_KEYSTORE_PATH / ANDROID_KEYSTORE_PASSWORD
+//   ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD
+val releaseKeystorePath: String? = System.getenv("ANDROID_KEYSTORE_PATH")
+    ?.takeIf { it.isNotBlank() && file(it).exists() }
+
 android {
     namespace = "top.shotaro.keel"
     compileSdk {
@@ -14,15 +21,30 @@ android {
         applicationId = "top.shotaro.keel"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.0"
+        // タグリリース時は CI が -PversionName / -PversionCode で上書きする
+        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 2
+        versionName = (findProperty("versionName") as String?) ?: "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["appAuthRedirectScheme"] = "top.shotaro.keel"
     }
 
+    signingConfigs {
+        if (releaseKeystorePath != null) {
+            create("release") {
+                storeFile = file(releaseKeystorePath)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (releaseKeystorePath != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
