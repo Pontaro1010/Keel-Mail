@@ -179,6 +179,10 @@ jobs:
           parts = re.split(r"\s*(?:^|\s)[-・•]\s+|;\s*", text)
           parts = [p.strip(" -・•;") for p in parts if p.strip(" -・•;")]
           if len(parts) > 1:
+              # Text before the first bullet is a heading, not an item
+              if not text.lstrip().startswith(("-", "・", "•")):
+                  print(parts[0])
+                  parts = parts[1:]
               print("\n".join("- " + p for p in parts))
           else:
               print(text)
