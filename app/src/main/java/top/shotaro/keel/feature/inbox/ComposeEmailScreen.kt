@@ -20,19 +20,30 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FormatBold
+import androidx.compose.material.icons.filled.FormatColorText
+import androidx.compose.material.icons.filled.FormatItalic
+import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.FormatUnderlined
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,8 +58,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -138,7 +157,20 @@ internal fun ComposeEmailScreen(
     var cc by rememberSaveable { mutableStateOf("") }
     var bcc by rememberSaveable { mutableStateOf("") }
     var subject by rememberSaveable { mutableStateOf("") }
-    var body by rememberSaveable { mutableStateOf("") }
+    var body by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(""))
+    }
+    var boldForTyping by rememberSaveable { mutableStateOf(false) }
+    var italicForTyping by rememberSaveable { mutableStateOf(false) }
+    var underlineForTyping by rememberSaveable { mutableStateOf(false) }
+    var typingTextColorArgb by rememberSaveable { mutableStateOf<Int?>(null) }
+    var bodyHasFocus by rememberSaveable { mutableStateOf(false) }
+    var composeFieldsExpanded by rememberSaveable { mutableStateOf(false) }
+    var typingFontSize by rememberSaveable {
+        mutableStateOf(appearanceSettings.composeTextSizeSp)
+    }
+    var fontSizeMenuExpanded by remember { mutableStateOf(false) }
+    var textColorMenuExpanded by remember { mutableStateOf(false) }
     var attachmentError by remember { mutableStateOf<String?>(null) }
     var isPreparingSend by remember { mutableStateOf(false) }
     var confirmSend by rememberSaveable { mutableStateOf(false) }
@@ -162,7 +194,7 @@ internal fun ComposeEmailScreen(
         if (!defaultsApplied) {
             cc = mailBehaviorSettings.defaultCc
             bcc = mailBehaviorSettings.defaultBcc
-            body = mailBehaviorSettings.signature
+            body = TextFieldValue(mailBehaviorSettings.signature)
             showOptionalRecipients = cc.isNotBlank() || bcc.isNotBlank()
             defaultsApplied = true
         }
@@ -192,8 +224,9 @@ internal fun ComposeEmailScreen(
                     ccAddresses = parseAddressList(cc),
                     bccAddresses = parseAddressList(bcc),
                     subject = subject,
-                    body = body,
+                    body = body.text,
                     attachments = attachments,
+                    htmlBody = body.annotatedString.toHtmlBody(),
                 )
             } catch (exception: IOException) {
                 attachmentError = exception.message ?: attachmentReadError
@@ -206,6 +239,16 @@ internal fun ComposeEmailScreen(
     }
 
     val composeColor = composeTextColor(appearanceSettings.composeTextColor)
+    val activeTypingColor = typingTextColorArgb?.let(::Color)
+    val textColorOptions = listOf<Pair<Int?, Int>>(
+        null to R.string.compose_color_default,
+        android.graphics.Color.BLACK to R.string.compose_color_black,
+        android.graphics.Color.RED to R.string.compose_color_red,
+        android.graphics.Color.BLUE to R.string.compose_color_blue,
+        android.graphics.Color.GREEN to R.string.compose_color_green,
+        android.graphics.Color.MAGENTA to R.string.compose_color_purple,
+    )
+    val imeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -240,61 +283,243 @@ internal fun ComposeEmailScreen(
         if (accounts.isEmpty()) {
             Text(androidx.compose.ui.res.stringResource(R.string.compose_no_account))
         } else {
-            Box {
+            if (bodyHasFocus && imeVisible && !composeFieldsExpanded) {
                 OutlinedButton(
-                    onClick = { accountMenuExpanded = true },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                    onClick = { composeFieldsExpanded = true },
+                    modifier = Modifier.fillMaxWidth().focusProperties { canFocus = false },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                 ) {
-                    Text(androidx.compose.ui.res.stringResource(R.string.compose_account, selectedAccount?.emailAddress.orEmpty()))
+                    Text(
+                        androidx.compose.ui.res.stringResource(
+                            R.string.compose_fields_compact_summary,
+                            selectedAccount?.emailAddress.orEmpty(),
+                            fromAddress,
+                            to,
+                            subject,
+                        ),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
                 }
-                DropdownMenu(expanded = accountMenuExpanded, onDismissRequest = { accountMenuExpanded = false }) {
-                    accounts.forEach { account ->
-                        DropdownMenuItem(
-                            text = { Text(account.emailAddress) },
-                            onClick = {
-                                selectedAccountId = account.id
-                                accountMenuExpanded = false
-                            },
+            } else {
+                Box {
+                    OutlinedButton(
+                        onClick = { accountMenuExpanded = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                    ) {
+                        Text(androidx.compose.ui.res.stringResource(R.string.compose_account, selectedAccount?.emailAddress.orEmpty()))
+                    }
+                    DropdownMenu(expanded = accountMenuExpanded, onDismissRequest = { accountMenuExpanded = false }) {
+                        accounts.forEach { account ->
+                            DropdownMenuItem(
+                                text = { Text(account.emailAddress) },
+                                onClick = {
+                                    selectedAccountId = account.id
+                                    accountMenuExpanded = false
+                                },
+                            )
+                        }
+                    }
+                }
+                CompactEmailField(androidx.compose.ui.res.stringResource(R.string.compose_from), fromAddress, { fromAddress = it }, KeyboardType.Email)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        CompactEmailField(androidx.compose.ui.res.stringResource(R.string.compose_to), to, { to = it }, KeyboardType.Email)
+                    }
+                    TextButton(onClick = {
+                        showContactPicker = true
+                        if (!hasContactsPermission && contacts.none { it.email.isNotBlank() }) {
+                            contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+                        }
+                    }) {
+                        Text(androidx.compose.ui.res.stringResource(R.string.compose_choose_contact))
+                    }
+                }
+                if (showOptionalRecipients) {
+                    CompactEmailField(androidx.compose.ui.res.stringResource(R.string.compose_cc), cc, { cc = it }, KeyboardType.Email)
+                    CompactEmailField(androidx.compose.ui.res.stringResource(R.string.compose_bcc), bcc, { bcc = it }, KeyboardType.Email)
+                } else {
+                    TextButton(
+                        onClick = { showOptionalRecipients = true },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    ) { Text(androidx.compose.ui.res.stringResource(R.string.compose_add_cc_bcc)) }
+                }
+                CompactEmailField(androidx.compose.ui.res.stringResource(R.string.compose_subject), subject, { subject = it }, KeyboardType.Text)
+            }
+            Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(
+                        modifier = Modifier.focusProperties { canFocus = false },
+                        onClick = {
+                            if (body.selection.collapsed) {
+                                boldForTyping = !boldForTyping
+                            } else {
+                                val selected = body.isSelectionBold()
+                                boldForTyping = !selected
+                                body = body.applyStyleToSelection(
+                                    SpanStyle(fontWeight = if (selected) FontWeight.Normal else FontWeight.Bold),
+                                )
+                            }
+                        },
+                    ) {
+                        Icon(
+                            Icons.Filled.FormatBold,
+                            contentDescription = androidx.compose.ui.res.stringResource(R.string.compose_bold),
+                            tint = if (
+                                if (body.selection.collapsed) boldForTyping else body.isSelectionBold()
+                            ) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                }
-            }
-            CompactEmailField(androidx.compose.ui.res.stringResource(R.string.compose_from), fromAddress, { fromAddress = it }, KeyboardType.Email)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
-                    CompactEmailField(androidx.compose.ui.res.stringResource(R.string.compose_to), to, { to = it }, KeyboardType.Email)
-                }
-                TextButton(onClick = {
-                    showContactPicker = true
-                    if (!hasContactsPermission && contacts.none { it.email.isNotBlank() }) {
-                        contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+                    IconButton(
+                        modifier = Modifier.focusProperties { canFocus = false },
+                        onClick = {
+                            if (body.selection.collapsed) {
+                                italicForTyping = !italicForTyping
+                            } else {
+                                val selected = body.isSelectionItalic()
+                                italicForTyping = !selected
+                                body = body.applyStyleToSelection(
+                                    SpanStyle(fontStyle = if (selected) FontStyle.Normal else FontStyle.Italic),
+                                )
+                            }
+                        },
+                    ) {
+                        Icon(
+                            Icons.Filled.FormatItalic,
+                            contentDescription = androidx.compose.ui.res.stringResource(R.string.compose_italic),
+                            tint = if (
+                                if (body.selection.collapsed) italicForTyping else body.isSelectionItalic()
+                            ) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                }) {
-                    Text(androidx.compose.ui.res.stringResource(R.string.compose_choose_contact))
+                    IconButton(
+                        modifier = Modifier.focusProperties { canFocus = false },
+                        onClick = {
+                            if (body.selection.collapsed) {
+                                underlineForTyping = !underlineForTyping
+                            } else {
+                                val selected = body.isSelectionUnderlined()
+                                underlineForTyping = !selected
+                                body = body.applyStyleToSelection(
+                                    SpanStyle(textDecoration = if (selected) TextDecoration.None else TextDecoration.Underline),
+                                )
+                            }
+                        },
+                    ) {
+                        Icon(
+                            Icons.Filled.FormatUnderlined,
+                            contentDescription = androidx.compose.ui.res.stringResource(R.string.compose_underline),
+                            tint = if (
+                                if (body.selection.collapsed) underlineForTyping else body.isSelectionUnderlined()
+                            ) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Box {
+                        OutlinedButton(
+                            modifier = Modifier.focusProperties { canFocus = false },
+                            onClick = { fontSizeMenuExpanded = true },
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Icon(
+                                Icons.Filled.FormatSize,
+                                contentDescription = androidx.compose.ui.res.stringResource(R.string.compose_font_size),
+                            )
+                            Text("$typingFontSize")
+                        }
+                        DropdownMenu(
+                            expanded = fontSizeMenuExpanded,
+                            onDismissRequest = { fontSizeMenuExpanded = false },
+                        ) {
+                            listOf(12, 14, 16, 18, 20, 24, 28, 32).forEach { fontSize ->
+                                DropdownMenuItem(
+                                    text = { Text("$fontSize sp") },
+                                    onClick = {
+                                        typingFontSize = fontSize
+                                        if (!body.selection.collapsed) {
+                                            body = body.applyStyleToSelection(SpanStyle(fontSize = fontSize.sp))
+                                        }
+                                        fontSizeMenuExpanded = false
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    Box {
+                        OutlinedButton(
+                            modifier = Modifier.focusProperties { canFocus = false },
+                            onClick = { textColorMenuExpanded = true },
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Icon(
+                                Icons.Filled.FormatColorText,
+                                contentDescription = androidx.compose.ui.res.stringResource(R.string.compose_text_color),
+                                tint = activeTypingColor ?: composeColor,
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = textColorMenuExpanded,
+                            onDismissRequest = { textColorMenuExpanded = false },
+                        ) {
+                            textColorOptions.forEach { (argb, labelRes) ->
+                                DropdownMenuItem(
+                                    text = { Text(androidx.compose.ui.res.stringResource(labelRes)) },
+                                    onClick = {
+                                        typingTextColorArgb = argb
+                                        if (!body.selection.collapsed) {
+                                            body = body.applyStyleToSelection(
+                                                SpanStyle(color = argb?.let(::Color) ?: composeColor),
+                                            )
+                                        }
+                                        textColorMenuExpanded = false
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
+                OutlinedTextField(
+                    value = body,
+                    onValueChange = { updated ->
+                        body = updated.withTypingStyle(
+                            previousText = body.text,
+                            isBold = boldForTyping,
+                            fontSizeSp = typingFontSize,
+                            defaultFontSizeSp = appearanceSettings.composeTextSizeSp,
+                            isItalic = italicForTyping,
+                            isUnderlined = underlineForTyping,
+                            textColor = activeTypingColor,
+                        )
+                    },
+                    label = { Text(androidx.compose.ui.res.stringResource(R.string.compose_body)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .onFocusChanged { focusState ->
+                            bodyHasFocus = focusState.isFocused
+                            if (focusState.isFocused) composeFieldsExpanded = false
+                        },
+                    textStyle = TextStyle(
+                        color = composeColor,
+                        fontSize = appearanceSettings.composeTextSizeSp.sp,
+                        lineHeight = appearanceSettings.composeLineHeightSp.sp,
+                    ),
+                    colors = if (mailBehaviorSettings.showComposeAccountColor) {
+                        val accountColor = selectedAccount?.iconColorArgb?.let(::Color)
+                            ?: MaterialTheme.colorScheme.primary
+                        OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = accountColor,
+                            unfocusedBorderColor = accountColor,
+                            disabledBorderColor = accountColor,
+                        )
+                    } else {
+                        OutlinedTextFieldDefaults.colors()
+                    },
+                    minLines = 5,
+                )
             }
-            if (showOptionalRecipients) {
-                CompactEmailField(androidx.compose.ui.res.stringResource(R.string.compose_cc), cc, { cc = it }, KeyboardType.Email)
-                CompactEmailField(androidx.compose.ui.res.stringResource(R.string.compose_bcc), bcc, { bcc = it }, KeyboardType.Email)
-            } else {
-                TextButton(
-                    onClick = { showOptionalRecipients = true },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                ) { Text(androidx.compose.ui.res.stringResource(R.string.compose_add_cc_bcc)) }
-            }
-            CompactEmailField(androidx.compose.ui.res.stringResource(R.string.compose_subject), subject, { subject = it }, KeyboardType.Text)
-            OutlinedTextField(
-                value = body,
-                onValueChange = { body = it },
-                label = { Text(androidx.compose.ui.res.stringResource(R.string.compose_body)) },
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                textStyle = TextStyle(
-                    color = composeColor,
-                    fontSize = appearanceSettings.composeTextSizeSp.sp,
-                    lineHeight = appearanceSettings.composeLineHeightSp.sp,
-                ),
-                minLines = 5,
-            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

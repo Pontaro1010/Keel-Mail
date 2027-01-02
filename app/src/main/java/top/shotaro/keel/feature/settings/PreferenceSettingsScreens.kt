@@ -2,6 +2,7 @@ package top.shotaro.keel.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,10 +48,29 @@ import top.shotaro.keel.data.preferences.ListDensity
 import top.shotaro.keel.data.preferences.WidgetStyle
 import top.shotaro.keel.data.preferences.MailBehaviorSettings
 import top.shotaro.keel.data.preferences.MailBehaviorSettingsStore
+import top.shotaro.keel.data.preferences.NewMailNotificationField
 import top.shotaro.keel.data.preferences.SwipeAction
 import top.shotaro.keel.widget.CalendarWidgetProvider
 import top.shotaro.keel.widget.MailWidgetProvider
 import java.io.IOException
+
+@Composable
+internal fun SettingsPageColumn(
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding)
+            .then(modifier)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
+}
 
 @Composable
 internal fun AppearanceSettingsScreen(
@@ -78,10 +98,7 @@ internal fun AppearanceSettingsScreen(
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(contentPadding).verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    SettingsPageColumn(contentPadding) {
         SettingsPageHeader(stringResource(R.string.appearance_title), onBack)
         Text(stringResource(R.string.theme_label), style = MaterialTheme.typography.titleMedium)
         ChoiceRow {
@@ -271,10 +288,7 @@ internal fun MailReceiveSettingsScreen(
     val save: (MailBehaviorSettings) -> Unit = { updated ->
         saveMailSettings(scope, store, updated) { saveError = it }
     }
-    Column(
-        modifier = Modifier.fillMaxSize().padding(contentPadding).verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    SettingsPageColumn(contentPadding) {
         SettingsPageHeader(stringResource(R.string.mail_receive_title), onBack)
         Text(stringResource(R.string.mail_receive_section_sync), style = MaterialTheme.typography.titleMedium)
         PreferenceSwitchRow(
@@ -288,12 +302,6 @@ internal fun MailReceiveSettingsScreen(
             description = stringResource(R.string.idle_enabled_summary),
             checked = settings.idleNotificationsEnabled,
             onCheckedChange = { save(settings.copy(idleNotificationsEnabled = it)) },
-        )
-        PreferenceSwitchRow(
-            title = stringResource(R.string.new_mail_notifications),
-            description = stringResource(R.string.new_mail_notifications_summary),
-            checked = settings.showNewMailNotifications,
-            onCheckedChange = { save(settings.copy(showNewMailNotifications = it)) },
         )
         BatteryOptimizationSettingsItem()
         Button(onClick = { showAdvancedSettings = !showAdvancedSettings }, modifier = Modifier.fillMaxWidth()) {
@@ -374,6 +382,51 @@ internal fun MailReceiveSettingsScreen(
     }
 }
 
+@Composable
+internal fun MailNotificationSettingsScreen(
+    store: MailBehaviorSettingsStore,
+    settings: MailBehaviorSettings,
+    contentPadding: PaddingValues,
+    onBack: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var saveError by remember { mutableStateOf<String?>(null) }
+    val save: (MailBehaviorSettings) -> Unit = { updated ->
+        saveMailSettings(scope, store, updated) { saveError = it }
+    }
+    SettingsPageColumn(contentPadding) {
+        SettingsPageHeader(stringResource(R.string.settings_notifications_category), onBack)
+        PreferenceSwitchRow(
+            title = stringResource(R.string.new_mail_notifications),
+            description = stringResource(R.string.new_mail_notifications_summary),
+            checked = settings.showNewMailNotifications,
+            onCheckedChange = { save(settings.copy(showNewMailNotifications = it)) },
+        )
+        Text(stringResource(R.string.new_mail_notification_fields_summary), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.new_mail_notification_primary), style = MaterialTheme.typography.titleSmall)
+        ChoiceRow {
+            NewMailNotificationField.entries.forEach { field ->
+                FilterChip(
+                    selected = settings.newMailNotificationPrimaryField == field,
+                    onClick = { save(settings.copy(newMailNotificationPrimaryField = field)) },
+                    label = { Text(stringResource(field.notificationLabelRes())) },
+                )
+            }
+        }
+        Text(stringResource(R.string.new_mail_notification_secondary), style = MaterialTheme.typography.titleSmall)
+        ChoiceRow {
+            NewMailNotificationField.entries.forEach { field ->
+                FilterChip(
+                    selected = settings.newMailNotificationSecondaryField == field,
+                    onClick = { save(settings.copy(newMailNotificationSecondaryField = field)) },
+                    label = { Text(stringResource(field.notificationLabelRes())) },
+                )
+            }
+        }
+        saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    }
+}
+
 private fun SwipeAction.labelRes() = when (this) {
     SwipeAction.NONE -> R.string.swipe_action_none
     SwipeAction.MARK_READ_UNREAD -> R.string.swipe_action_read
@@ -400,10 +453,7 @@ internal fun MailSendSettingsScreen(
             updated.copy(signature = signature, defaultCc = defaultCc, defaultBcc = defaultBcc),
         ) { saveError = it }
     }
-    Column(
-        modifier = Modifier.fillMaxSize().padding(contentPadding).verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    SettingsPageColumn(contentPadding) {
         SettingsPageHeader(stringResource(R.string.mail_send_title), onBack)
         PreferenceSwitchRow(
             title = stringResource(R.string.reply_from_to),
@@ -422,6 +472,12 @@ internal fun MailSendSettingsScreen(
             description = stringResource(R.string.confirm_send_summary),
             checked = settings.confirmBeforeSending,
             onCheckedChange = { saveDraft(settings.copy(confirmBeforeSending = it)) },
+        )
+        PreferenceSwitchRow(
+            title = stringResource(R.string.compose_account_color),
+            description = stringResource(R.string.compose_account_color_summary),
+            checked = settings.showComposeAccountColor,
+            onCheckedChange = { saveDraft(settings.copy(showComposeAccountColor = it)) },
         )
         PreferenceSwitchRow(
             title = stringResource(R.string.include_signature_reply),
@@ -460,6 +516,12 @@ internal fun MailSendSettingsScreen(
         Button(onClick = { saveDraft() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.save_send_settings)) }
         saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
+}
+
+private fun NewMailNotificationField.notificationLabelRes(): Int = when (this) {
+    NewMailNotificationField.SENDER -> R.string.new_mail_notification_field_sender
+    NewMailNotificationField.SUBJECT -> R.string.new_mail_notification_field_subject
+    NewMailNotificationField.NEW_MAIL -> R.string.new_mail_notification_field_new_mail
 }
 
 @Composable

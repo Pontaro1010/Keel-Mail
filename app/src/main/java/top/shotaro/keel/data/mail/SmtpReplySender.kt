@@ -53,6 +53,7 @@ class SmtpReplySender(
         body: String,
         attachments: List<MailAttachment> = emptyList(),
         inReplyToMessageId: String? = null,
+        htmlBody: String? = null,
     ) {
         val storedPassword = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) {
             credentialStore.password(account.id) ?: throw IllegalStateException("No saved credentials exist for mail account '${account.id}'")
@@ -78,6 +79,7 @@ class SmtpReplySender(
                     body = body,
                     attachments = attachments,
                     inReplyToMessageId = inReplyToMessageId,
+                    htmlBody = htmlBody,
                 )
                 stage = "send message"
                 transport.sendMessage(message, message.allRecipients)
@@ -123,6 +125,7 @@ internal fun createMimeOutgoingMessage(
     body: String,
     attachments: List<MailAttachment> = emptyList(),
     inReplyToMessageId: String? = null,
+    htmlBody: String? = null,
 ): MimeMessage {
     require(fromAddress.none { it == '\r' || it == '\n' }) { "From address contains invalid line breaks" }
     require(subject.none { it == '\r' || it == '\n' }) { "Subject contains invalid line breaks" }
@@ -142,13 +145,30 @@ internal fun createMimeOutgoingMessage(
         if (cc.isNotEmpty()) setRecipients(Message.RecipientType.CC, cc)
         if (bcc.isNotEmpty()) setRecipients(Message.RecipientType.BCC, bcc)
         setSubject(subject, Charsets.UTF_8.name())
-        if (attachments.isEmpty()) {
+        val alternativeBody = htmlBody?.let { html ->
+            MimeMultipart("alternative").apply {
+                addBodyPart(MimeBodyPart().apply { setText(body, Charsets.UTF_8.name()) })
+                addBodyPart(
+                    MimeBodyPart().apply {
+                        setContent(html, "text/html; charset=${Charsets.UTF_8.name()}")
+                    },
+                )
+            }
+        }
+        if (htmlBody == null && attachments.isEmpty()) {
             setText(body, Charsets.UTF_8.name())
+        } else if (alternativeBody != null && attachments.isEmpty()) {
+            setContent(alternativeBody)
         } else {
-            val multipart: Multipart = MimeMultipart()
-            multipart.addBodyPart(
-                MimeBodyPart().apply { setText(body, Charsets.UTF_8.name()) },
-            )
+            val bodyPart = MimeBodyPart().apply {
+                if (alternativeBody != null) {
+                    setContent(alternativeBody)
+                } else {
+                    setText(body, Charsets.UTF_8.name())
+                }
+            }
+            val multipart: Multipart = MimeMultipart("mixed")
+            multipart.addBodyPart(bodyPart)
             attachments.forEach { attachment ->
                 multipart.addBodyPart(
                     MimeBodyPart().apply {

@@ -527,7 +527,9 @@ fun KeelMailApp(
                                 SwipeAction.DELETE -> syncViewModel.deleteMessage(message)
                             }
                         },
+                        onMessagesAction = syncViewModel::performMessageActions,
                         messageActionError = syncState.messageActionError,
+                        optimisticMessageOverrides = syncState.optimisticMessageOverrides,
                         onMessageClick = {
                             selectedMessageId = it.localId
                             currentDestination = AppDestination.INBOX

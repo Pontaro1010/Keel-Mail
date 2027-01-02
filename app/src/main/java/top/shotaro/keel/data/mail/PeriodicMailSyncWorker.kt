@@ -39,7 +39,14 @@ class PeriodicMailSyncWorker(
                     behavior.syncAllFoldersInBackground,
                 )
             }
-            if (behavior.showNewMailNotifications) NewMailNotifier.notify(applicationContext, newMessages)
+            if (behavior.showNewMailNotifications) {
+                NewMailNotifier.notify(
+                    applicationContext,
+                    newMessages,
+                    behavior.newMailNotificationPrimaryField,
+                    behavior.newMailNotificationSecondaryField,
+                )
+            }
             Result.success()
         } catch (_: Exception) {
             if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()

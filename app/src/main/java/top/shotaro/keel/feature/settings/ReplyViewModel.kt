@@ -90,6 +90,7 @@ internal class ReplyViewModel(
         subject: String,
         body: String,
         attachments: List<MailAttachment>,
+        htmlBody: String? = null,
     ) {
         viewModelScope.launch {
             _uiState.update { it.copy(isSending = true, isSent = false, errorMessage = null) }
@@ -106,6 +107,7 @@ internal class ReplyViewModel(
                     subject = subject,
                     body = body,
                     attachments = attachments,
+                    htmlBody = htmlBody,
                 )
                 _uiState.update { it.copy(isSending = false, isSent = true) }
             } catch (exception: CancellationException) {

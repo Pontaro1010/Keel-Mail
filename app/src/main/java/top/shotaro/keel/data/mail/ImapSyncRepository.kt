@@ -11,6 +11,7 @@ import top.shotaro.keel.data.local.KeelMailDatabase
 import top.shotaro.keel.data.local.StoredEmail
 import top.shotaro.keel.data.mail.imap.ImapProtocolException
 import top.shotaro.keel.data.mail.imap.ImapWireSession
+import top.shotaro.keel.data.mail.imap.imapUidSet
 import top.shotaro.keel.data.preferences.AccountSettingsStore
 import top.shotaro.keel.data.security.AndroidKeystoreCredentialStore
 import top.shotaro.keel.widget.MailWidgetProvider
@@ -236,6 +237,127 @@ internal class ImapSyncRepository(
                     toHeader = toHeaderInfo?.displayValue.orEmpty(),
                     toAddress = toHeaderInfo?.selectedAddress,
                 )
+            } finally {
+                session.close()
+            }
+        }
+    }
+
+    suspend fun setUnread(
+        messages: List<top.shotaro.keel.domain.mail.MailMessage>,
+        unreadByUid: Map<Long, Boolean>,
+    ) {
+        performBatchMessageAction(
+            messages = messages,
+            stage = "UID STORE",
+            serverAction = { session, uids ->
+                uids.groupBy { uid ->
+                    unreadByUid[uid] ?: throw IllegalArgumentException("No unread state was provided for UID $uid")
+                }.forEach { (isUnread, groupUids) -> session.setUnread(groupUids, isUnread) }
+            },
+            persistLocal = {
+                database.withTransaction {
+                    messages.forEach { message ->
+                        database.emailDao().updateUnread(
+                            accountId = message.accountId,
+                            folder = message.folder,
+                            uidValidity = message.uidValidity,
+                            uid = message.uid,
+                            isUnread = unreadByUid[message.uid]
+                                ?: throw IllegalArgumentException("No unread state was provided for UID ${message.uid}"),
+                        )
+                    }
+                }
+            },
+        )
+    }
+
+    suspend fun setStarred(
+        messages: List<top.shotaro.keel.domain.mail.MailMessage>,
+        starredByUid: Map<Long, Boolean>,
+    ) {
+        performBatchMessageAction(
+            messages = messages,
+            stage = "UID STORE",
+            serverAction = { session, uids ->
+                uids.groupBy { uid ->
+                    starredByUid[uid] ?: throw IllegalArgumentException("No starred state was provided for UID $uid")
+                }.forEach { (isStarred, groupUids) -> session.setFlagged(groupUids, isStarred) }
+            },
+            persistLocal = {
+                database.withTransaction {
+                    messages.forEach { message ->
+                        database.emailDao().updateStarred(
+                            accountId = message.accountId,
+                            folder = message.folder,
+                            uidValidity = message.uidValidity,
+                            uid = message.uid,
+                            isStarred = starredByUid[message.uid]
+                                ?: throw IllegalArgumentException("No starred state was provided for UID ${message.uid}"),
+                        )
+                    }
+                }
+            },
+        )
+    }
+
+    suspend fun deleteMessages(messages: List<top.shotaro.keel.domain.mail.MailMessage>) {
+        performBatchMessageAction(
+            messages = messages,
+            stage = "UID STORE/EXPUNGE",
+            serverAction = { session, uids -> session.deleteUids(uids) },
+            persistLocal = {
+                database.withTransaction {
+                    messages.forEach { message ->
+                        database.emailDao().deleteMessage(
+                            accountId = message.accountId,
+                            folder = message.folder,
+                            uidValidity = message.uidValidity,
+                            uid = message.uid,
+                        )
+                    }
+                }
+                context?.let(MailWidgetProvider::requestUpdate)
+            },
+        )
+    }
+
+    private suspend fun performBatchMessageAction(
+        messages: List<top.shotaro.keel.domain.mail.MailMessage>,
+        stage: String,
+        serverAction: (ImapWireSession, List<Long>) -> Unit,
+        persistLocal: suspend () -> Unit,
+    ) {
+        require(messages.isNotEmpty()) { "At least one message is required" }
+        val first = messages.first()
+        require(messages.all {
+            it.accountId == first.accountId && it.folder == first.folder && it.uidValidity == first.uidValidity
+        }) { "Batch messages must belong to one mailbox UIDVALIDITY" }
+        val uids = messages.map { it.uid }.distinct()
+        imapUidSet(uids)
+        require(uids.size == messages.size) { "Batch messages must not contain duplicate UIDs" }
+
+        val account = accountSettingsStore.accounts.first().firstOrNull { it.id == first.accountId }
+            ?: throw IllegalArgumentException("Mail account '${first.accountId}' was not found")
+        val storedPassword = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) {
+            credentialStore.password(account.id)
+                ?: throw IllegalStateException("No saved credentials exist for mail account '${account.id}'")
+        } else top.shotaro.keel.data.security.OAuthTokenProvider(credentialStore).accessToken(account)
+        val password = if (account.authType == top.shotaro.keel.data.preferences.MailAuthType.PASSWORD) {
+            normalizeMailPassword(account, storedPassword)
+        } else {
+            storedPassword
+        }
+
+        withContext(Dispatchers.IO) {
+            val session = withImapFailure(account, "connect") { ImapWireSession.connect(account, password) }
+            try {
+                val mailbox = withImapFailure(account, "SELECT ${first.folder}") {
+                    session.selectMailbox(first.folder)
+                }
+                requireMessageMailboxValidity(account, first.uidValidity, mailbox.uidValidity)
+                withImapFailure(account, stage) { serverAction(session, uids) }
+                persistLocal()
             } finally {
                 session.close()
             }

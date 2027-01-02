@@ -7,6 +7,7 @@ import jakarta.mail.Session
 import jakarta.mail.internet.InternetAddress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.charset.StandardCharsets
 import java.util.Properties
@@ -76,6 +77,49 @@ class SmtpReplyMessageTest {
         assertEquals("report.txt", attachment.fileName)
         assertEquals(Part.ATTACHMENT, attachment.disposition)
         assertArrayEquals(content, attachment.inputStream.use { it.readBytes() })
+    }
+
+    @Test
+    fun keepsHtmlAlternativeAndAttachmentsInMultipartMessage() {
+        val message = createMimeOutgoingMessage(
+            session = Session.getInstance(Properties()),
+            fromAddress = "sender@example.test",
+            toAddresses = listOf("recipient@example.test"),
+            subject = "Formatted message",
+            body = "Plain text",
+            htmlBody = "<strong>Formatted</strong>",
+            attachments = listOf(MailAttachment("note.txt", "text/plain", byteArrayOf(1))),
+        )
+        message.saveChanges()
+
+        val mixed = message.content as Multipart
+        assertTrue(mixed.contentType.contains("multipart/mixed"))
+        val alternative = mixed.getBodyPart(0).content as Multipart
+        assertTrue(alternative.contentType.contains("multipart/alternative"))
+        assertEquals(2, alternative.count)
+        assertEquals("Plain text", alternative.getBodyPart(0).content)
+        assertTrue(alternative.getBodyPart(1).contentType.startsWith("text/html"))
+        assertEquals("<strong>Formatted</strong>", alternative.getBodyPart(1).content)
+        assertEquals("note.txt", mixed.getBodyPart(1).fileName)
+    }
+
+    @Test
+    fun createsAlternativeTextAndHtmlPartsWithoutAttachments() {
+        val message = createMimeOutgoingMessage(
+            session = Session.getInstance(Properties()),
+            fromAddress = "sender@example.test",
+            toAddresses = listOf("recipient@example.test"),
+            subject = "Formatted message",
+            body = "Plain text",
+            htmlBody = "<strong>Formatted</strong>",
+        )
+        message.saveChanges()
+
+        val alternative = message.content as Multipart
+        assertTrue(alternative.contentType.contains("multipart/alternative"))
+        assertEquals(2, alternative.count)
+        assertEquals("Plain text", alternative.getBodyPart(0).content)
+        assertEquals("<strong>Formatted</strong>", alternative.getBodyPart(1).content)
     }
 
     @Test(expected = IllegalArgumentException::class)

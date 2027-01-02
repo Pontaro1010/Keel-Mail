@@ -25,6 +25,7 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -36,16 +37,19 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AllInbox
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Drafts
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.MailOutline
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Report
 import androidx.compose.material.icons.filled.Search
@@ -55,6 +59,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalDrawerSheet
@@ -63,15 +68,18 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -103,12 +111,20 @@ import top.shotaro.keel.domain.mail.MailFolderRole
 import top.shotaro.keel.domain.mail.MailMessage
 import top.shotaro.keel.feature.settings.MailboxChoice
 import top.shotaro.keel.feature.settings.BatteryOptimizationNotice
+import top.shotaro.keel.feature.settings.AccountLogoIcon
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val receivedAtFormatter = DateTimeFormatter.ofPattern("M/d HH:mm")
     .withZone(ZoneId.systemDefault())
+
+internal fun applyOptimisticMessageOverrides(
+    messages: List<MailMessage>,
+    overrides: Map<String, MailMessage?>,
+): List<MailMessage> = messages.mapNotNull { message ->
+    if (message.localId in overrides) overrides[message.localId] else message
+}
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -124,7 +140,9 @@ fun InboxScreen(
     accounts: List<MailAccountSettings>,
     mailBehaviorSettings: MailBehaviorSettings,
     onMessageAction: (MailMessage, SwipeAction) -> Unit,
+    onMessagesAction: (List<MailMessage>, SwipeAction) -> Unit,
     messageActionError: String?,
+    optimisticMessageOverrides: Map<String, MailMessage?>,
     onMessageClick: (MailMessage) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -132,15 +150,30 @@ fun InboxScreen(
     val visibleFolders = accountMailboxChoices(folders, state.selectedAccountId)
     val selectedFolder = visibleFolders.firstOrNull { it.key == state.selectedFolderKey }
         ?: visibleFolders.firstOrNull()
+    val selectedAccount = accounts.firstOrNull { it.id == state.selectedAccountId }
     val drawerState = androidx.compose.material3.rememberDrawerState(DrawerValue.Closed)
     val coroutineScope = rememberCoroutineScope()
     val drawerOpenDistancePx = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
-    BackHandler(enabled = drawerState.isOpen) {
-        coroutineScope.launch { drawerState.close() }
+    var selectedMessageIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var pendingDeleteMessages by remember { mutableStateOf<List<MailMessage>?>(null) }
+    val effectiveMessages = applyOptimisticMessageOverrides(state.messages, optimisticMessageOverrides)
+    val displayMessages = if (appearanceSettings.newestFirst) effectiveMessages else effectiveMessages.reversed()
+    val selectionMode = selectedMessageIds.isNotEmpty()
+    val selectionModeState = rememberUpdatedState(selectionMode)
+    val selectedMessages = effectiveMessages.filter { it.localId in selectedMessageIds }
+    val inboxListState = rememberLazyListState()
+    val addMessageToSelection by rememberUpdatedState<(String) -> Unit> { messageId ->
+        selectedMessageIds = selectedMessageIds + messageId
+    }
+    LaunchedEffect(state.messages) {
+        val currentMessageIds = state.messages.map(MailMessage::localId).toSet()
+        selectedMessageIds = selectedMessageIds intersect currentMessageIds
+    }
+    BackHandler(enabled = drawerState.isOpen || selectionMode) {
+        if (drawerState.isOpen) coroutineScope.launch { drawerState.close() }
+        else selectedMessageIds = emptySet()
     }
     var isSearchExpanded by rememberSaveable { mutableStateOf(false) }
-    var pendingDeleteMessage by remember { mutableStateOf<MailMessage?>(null) }
-    val displayMessages = if (appearanceSettings.newestFirst) state.messages else state.messages.reversed()
 
     ModalNavigationDrawer(
         modifier = Modifier.fillMaxSize().padding(contentPadding),
@@ -238,25 +271,107 @@ fun InboxScreen(
     ) {
         Row(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            if (selectionMode) {
                 Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { coroutineScope.launch { drawerState.open() } }
-                        .padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(folderIcon(selectedFolder?.role ?: MailFolderRole.INBOX), contentDescription = stringResource(R.string.inbox_folder))
-                    Text(selectedFolder?.label ?: stringResource(R.string.inbox_received), style = MaterialTheme.typography.titleLarge)
+                    IconButton(onClick = { selectedMessageIds = emptySet() }) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.inbox_clear_selection),
+                        )
+                    }
+                    Text(
+                        stringResource(R.string.inbox_selection_count, selectedMessageIds.size),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                    )
+                    TextButton(
+                        onClick = {
+                            selectedMessageIds = if (displayMessages.all { it.localId in selectedMessageIds }) {
+                                emptySet()
+                            } else {
+                                displayMessages.map(MailMessage::localId).toSet()
+                            }
+                        },
+                    ) {
+                        Text(
+                            stringResource(
+                                if (displayMessages.all { it.localId in selectedMessageIds }) {
+                                    R.string.inbox_deselect_all
+                                } else {
+                                    R.string.inbox_select_all
+                                },
+                            ),
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            onMessagesAction(selectedMessages, SwipeAction.MARK_READ_UNREAD)
+                            selectedMessageIds = emptySet()
+                        },
+                    ) {
+                        Icon(Icons.Filled.Drafts, contentDescription = stringResource(R.string.swipe_action_read))
+                    }
+                    IconButton(
+                        onClick = {
+                            onMessagesAction(selectedMessages, SwipeAction.STAR)
+                            selectedMessageIds = emptySet()
+                        },
+                    ) {
+                        Icon(Icons.Filled.Star, contentDescription = stringResource(R.string.swipe_action_star))
+                    }
+                    IconButton(
+                        onClick = {
+                            if (mailBehaviorSettings.confirmBeforeDeleting) {
+                                pendingDeleteMessages = selectedMessages
+                            } else {
+                                onMessagesAction(selectedMessages, SwipeAction.DELETE)
+                                selectedMessageIds = emptySet()
+                            }
+                        },
+                    ) {
+                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.swipe_action_delete))
+                    }
                 }
-                IconButton(
-                    onClick = { isSearchExpanded = !isSearchExpanded },
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.inbox_search))
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { coroutineScope.launch { drawerState.open() } }
+                            .padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            folderIcon(selectedFolder?.role ?: MailFolderRole.INBOX),
+                            contentDescription = stringResource(R.string.inbox_folder),
+                        )
+                        Column {
+                            Text(
+                                selectedFolder?.label ?: stringResource(R.string.inbox_received),
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                            Text(
+                                selectedAccount?.let { it.drawerName.ifBlank { it.emailAddress } }
+                                    ?: stringResource(R.string.inbox_all_accounts),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = selectedAccount?.iconColorArgb?.let(::Color)
+                                    ?: MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    IconButton(onClick = { isSearchExpanded = !isSearchExpanded }) {
+                        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.inbox_search))
+                    }
                 }
             }
             BatteryOptimizationNotice()
@@ -350,7 +465,43 @@ fun InboxScreen(
                         NoSearchResults(modifier = Modifier.fillMaxSize())
                     state.messages.isEmpty() -> EmptyInbox(modifier = Modifier.fillMaxSize())
                     else -> LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
+                        state = inboxListState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(displayMessages) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(
+                                        pass = PointerEventPass.Initial,
+                                        requireUnconsumed = false,
+                                    )
+                                    var isSelecting = false
+                                    while (true) {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        val change = event.changes.firstOrNull { it.id == down.id }
+                                            ?: break
+                                        if (!change.pressed) break
+                                        val delta = change.position - down.position
+                                        if (!isSelecting && selectionModeState.value &&
+                                            kotlin.math.abs(delta.y) >= viewConfiguration.touchSlop &&
+                                            kotlin.math.abs(delta.y) > kotlin.math.abs(delta.x)
+                                        ) {
+                                            isSelecting = true
+                                        }
+                                        if (isSelecting) {
+                                            change.consume()
+                                            val item = inboxListState.layoutInfo.visibleItemsInfo
+                                                .firstOrNull {
+                                                    change.position.y >= it.offset &&
+                                                        change.position.y < it.offset + it.size
+                                                }
+                                            item?.let { visibleItem ->
+                                                displayMessages.getOrNull(visibleItem.index)?.localId
+                                                    ?.let(addMessageToSelection)
+                                            }
+                                        }
+                                    }
+                                }
+                            },
                         contentPadding = PaddingValues(
                             horizontal = appearanceSettings.listHorizontalPaddingDp.dp,
                             vertical = if (appearanceSettings.listDensity == ListDensity.COMPACT) 0.dp else 8.dp,
@@ -361,9 +512,11 @@ fun InboxScreen(
                             SwipeableInboxMessageItem(
                                 leftAction = mailBehaviorSettings.swipeLeftAction,
                                 rightAction = mailBehaviorSettings.swipeRightAction,
+                                isUnread = message.isUnread,
+                                isSelected = message.localId in selectedMessageIds,
                                 onSwipe = { action ->
                                     if (action == SwipeAction.DELETE && mailBehaviorSettings.confirmBeforeDeleting) {
-                                        pendingDeleteMessage = message
+                                        pendingDeleteMessages = listOf(message)
                                     } else {
                                         onMessageAction(message, action)
                                     }
@@ -374,17 +527,62 @@ fun InboxScreen(
                                         message = message,
                                         appearanceSettings = appearanceSettings,
                                         noSubjectLabel = noSubjectLabel,
-                                        onClick = { onMessageClick(message) },
+                                        isSelected = message.localId in selectedMessageIds,
+                                        selectionMode = selectionMode,
+                                        onClick = {
+                                            if (selectionMode) {
+                                                selectedMessageIds = toggleMessageSelection(selectedMessageIds, message.localId)
+                                            } else {
+                                                onMessageClick(message)
+                                            }
+                                        },
+                                        onLongClick = {
+                                            selectedMessageIds = toggleMessageSelection(selectedMessageIds, message.localId)
+                                        },
                                     )
                                 } else {
                                     ListItem(
-                                        modifier = Modifier.clickable { onMessageClick(message) },
+                                        modifier = Modifier.combinedClickable(
+                                            onClick = {
+                                                if (selectionMode) {
+                                                    selectedMessageIds = toggleMessageSelection(selectedMessageIds, message.localId)
+                                                } else {
+                                                    onMessageClick(message)
+                                                }
+                                            },
+                                            onLongClick = {
+                                                selectedMessageIds = toggleMessageSelection(selectedMessageIds, message.localId)
+                                            },
+                                        ),
+                                        colors = ListItemDefaults.colors(
+                                            containerColor = when {
+                                                message.localId in selectedMessageIds ->
+                                                    MaterialTheme.colorScheme.secondaryContainer
+                                                message.isUnread ->
+                                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f)
+                                                else -> MaterialTheme.colorScheme.surface
+                                            },
+                                        ),
                                         leadingContent = if (appearanceSettings.showSenderAvatar) {
                                             {
-                                                SenderAvatar(
-                                                    message.senderName,
-                                                    message.senderAddress,
-                                                    size = appearanceSettings.senderAvatarSizeDp.dp,
+                                                if (selectionMode) {
+                                                    SelectionMark(
+                                                        isSelected = message.localId in selectedMessageIds,
+                                                        size = appearanceSettings.senderAvatarSizeDp.dp,
+                                                    )
+                                                } else {
+                                                    SenderAvatar(
+                                                        message.senderName,
+                                                        message.senderAddress,
+                                                        size = appearanceSettings.senderAvatarSizeDp.dp,
+                                                    )
+                                                }
+                                            }
+                                        } else if (selectionMode) {
+                                            {
+                                                SelectionMark(
+                                                    isSelected = message.localId in selectedMessageIds,
+                                                    size = 28.dp,
                                                 )
                                             }
                                         } else {
@@ -396,7 +594,7 @@ fun InboxScreen(
                                                 style = MaterialTheme.typography.bodyLarge.copy(
                                                     fontSize = appearanceSettings.listTextSizeSp.sp,
                                                 ),
-                                                fontWeight = if (message.isUnread) FontWeight.SemiBold else FontWeight.Normal,
+                                                fontWeight = if (message.isUnread) FontWeight.Bold else FontWeight.Normal,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                             )
@@ -421,7 +619,12 @@ fun InboxScreen(
                                                     style = MaterialTheme.typography.bodyMedium.copy(
                                                         fontSize = appearanceSettings.subjectTextSizeSp.sp,
                                                     ),
-                                                    fontWeight = if (message.isUnread) FontWeight.SemiBold else FontWeight.Normal,
+                                                    color = if (message.isUnread) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    },
+                                                    fontWeight = if (message.isUnread) FontWeight.Bold else FontWeight.Normal,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
@@ -467,21 +670,32 @@ fun InboxScreen(
         }
         }
     }
-    pendingDeleteMessage?.let { message ->
+    pendingDeleteMessages?.let { messages ->
         AlertDialog(
-            onDismissRequest = { pendingDeleteMessage = null },
-            title = { Text(stringResource(R.string.message_delete_confirm_title)) },
-            text = { Text(stringResource(R.string.message_delete_confirm_body)) },
+            onDismissRequest = { pendingDeleteMessages = null },
+            title = {
+                Text(
+                    if (messages.size == 1) stringResource(R.string.message_delete_confirm_title)
+                    else stringResource(R.string.inbox_delete_selected_title, messages.size),
+                )
+            },
+            text = {
+                Text(
+                    if (messages.size == 1) stringResource(R.string.message_delete_confirm_body)
+                    else stringResource(R.string.inbox_delete_selected_body, messages.size),
+                )
+            },
             confirmButton = {
-                androidx.compose.material3.TextButton(
+                TextButton(
                     onClick = {
-                        pendingDeleteMessage = null
-                        onMessageAction(message, SwipeAction.DELETE)
+                        pendingDeleteMessages = null
+                        onMessagesAction(messages, SwipeAction.DELETE)
+                        selectedMessageIds = emptySet()
                     },
                 ) { Text(stringResource(R.string.message_delete_action)) }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { pendingDeleteMessage = null }) {
+                TextButton(onClick = { pendingDeleteMessages = null }) {
                     Text(stringResource(R.string.compose_cancel))
                 }
             },
@@ -493,6 +707,8 @@ fun InboxScreen(
 private fun SwipeableInboxMessageItem(
     leftAction: SwipeAction,
     rightAction: SwipeAction,
+    isUnread: Boolean,
+    isSelected: Boolean,
     onSwipe: (SwipeAction) -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -571,7 +787,13 @@ private fun SwipeableInboxMessageItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .offset { IntOffset(horizontalOffset.toInt(), 0) }
-                .background(MaterialTheme.colorScheme.surface),
+                .background(
+                    when {
+                        isSelected -> MaterialTheme.colorScheme.secondaryContainer
+                        isUnread -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f)
+                        else -> MaterialTheme.colorScheme.surface
+                    },
+                ),
         ) {
             content()
         }
@@ -594,14 +816,29 @@ private fun CompactInboxMessageItem(
     message: MailMessage,
     appearanceSettings: AppearanceSettings,
     noSubjectLabel: String,
+    isSelected: Boolean,
+    selectionMode: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 2.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                when {
+                    isSelected -> MaterialTheme.colorScheme.secondaryContainer
+                    message.isUnread -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f)
+                    else -> Color.Transparent
+                },
+            )
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (appearanceSettings.showSenderAvatar) {
+        if (selectionMode) {
+            SelectionMark(isSelected, size = 28.dp)
+        } else if (appearanceSettings.showSenderAvatar) {
             SenderAvatar(message.senderName, message.senderAddress, size = 28.dp)
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
@@ -611,7 +848,7 @@ private fun CompactInboxMessageItem(
                     modifier = Modifier.weight(1f),
                     fontSize = minOf(appearanceSettings.listTextSizeSp, 14).sp,
                     lineHeight = 17.sp,
-                    fontWeight = if (message.isUnread) FontWeight.SemiBold else FontWeight.Normal,
+                    fontWeight = if (message.isUnread) FontWeight.Bold else FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -639,7 +876,8 @@ private fun CompactInboxMessageItem(
                 message.subject.ifBlank { noSubjectLabel },
                 fontSize = minOf(appearanceSettings.subjectTextSizeSp, 14).sp,
                 lineHeight = 17.sp,
-                fontWeight = if (message.isUnread) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (message.isUnread) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                fontWeight = if (message.isUnread) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -654,6 +892,16 @@ private fun CompactInboxMessageItem(
             }
         }
     }
+}
+
+@Composable
+private fun SelectionMark(isSelected: Boolean, size: androidx.compose.ui.unit.Dp) {
+    Icon(
+        imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+        contentDescription = null,
+        modifier = Modifier.size(size),
+        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -699,6 +947,8 @@ private fun AccountSwitcherIcon(
                 )
             } else if (account == null) {
                 Icon(Icons.Filled.AllInbox, contentDescription = label)
+            } else if (account.icon != null) {
+                AccountLogoIcon(account.icon)
             } else {
                 Text(label.trim().firstOrNull()?.uppercase() ?: "?", style = MaterialTheme.typography.titleMedium)
             }

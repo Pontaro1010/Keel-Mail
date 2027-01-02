@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Settings
@@ -72,6 +74,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -90,6 +94,7 @@ import top.shotaro.keel.data.preferences.DavServiceType
 import top.shotaro.keel.data.preferences.SecuritySettings
 import top.shotaro.keel.data.preferences.SecuritySettingsStore
 import top.shotaro.keel.data.preferences.AccountSettingsStore
+import top.shotaro.keel.data.preferences.AccountLogo
 import top.shotaro.keel.data.preferences.AppearanceSettings
 import top.shotaro.keel.data.preferences.AppearanceSettingsStore
 import top.shotaro.keel.data.preferences.MailBehaviorSettings
@@ -105,7 +110,7 @@ import java.util.UUID
 import kotlin.math.atan2
 import kotlin.math.PI
 
-private enum class SettingsSection { HOME, ACCOUNT, DAV, APPEARANCE, RECEIVE, SEND, SECURITY, CALENDAR, TOOLS, APP_INFO }
+private enum class SettingsSection { HOME, ACCOUNT, DAV, APPEARANCE, RECEIVE, NOTIFICATIONS, SEND, SECURITY, CALENDAR, TOOLS, APP_INFO }
 private val ACCOUNT_ICON_COLORS = listOf(0xFF546E7A, 0xFF1E88E5, 0xFF43A047, 0xFF8E24AA, 0xFFEF6C00).map(Long::toInt)
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
@@ -223,6 +228,12 @@ internal fun AccountSettingsScreen(
             contentPadding = contentPadding,
             onBack = { selectedSection = SettingsSection.HOME },
         )
+        SettingsSection.NOTIFICATIONS -> MailNotificationSettingsScreen(
+            store = mailBehaviorSettingsStore,
+            settings = mailBehaviorSettings,
+            contentPadding = contentPadding,
+            onBack = { selectedSection = SettingsSection.HOME },
+        )
         SettingsSection.SEND -> MailSendSettingsScreen(
             store = mailBehaviorSettingsStore,
             settings = mailBehaviorSettings,
@@ -248,6 +259,7 @@ private fun SettingsCategoryList(
         )
         SettingsGroupLabel(stringResource(R.string.settings_mail_group))
         SettingsCategory(stringResource(R.string.settings_account_category), Icons.Filled.AccountCircle) { onSelect(SettingsSection.ACCOUNT) }
+        SettingsCategory(stringResource(R.string.settings_notifications_category), Icons.Filled.Notifications) { onSelect(SettingsSection.NOTIFICATIONS) }
         SettingsCategory(stringResource(R.string.settings_receive_category), Icons.Filled.Inbox) { onSelect(SettingsSection.RECEIVE) }
         SettingsCategory(stringResource(R.string.settings_send_category), Icons.AutoMirrored.Filled.Send) { onSelect(SettingsSection.SEND) }
         SettingsGroupLabel(stringResource(R.string.settings_calendar_group))
@@ -272,10 +284,7 @@ private fun AppInfoScreen(contentPadding: PaddingValues, onBack: () -> Unit, onV
     val version = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }.getOrDefault("")
-    Column(
-        modifier = Modifier.fillMaxSize().padding(contentPadding).verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    SettingsPageColumn(contentPadding) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back)) }
             Text(stringResource(R.string.settings_app_info), style = MaterialTheme.typography.headlineSmall)
@@ -410,8 +419,17 @@ private fun AccountSettingsContent(
         }
         avatarPickerAccountId = null
     }
-    fun updateAvatar(account: MailAccountSettings, colorArgb: Int? = account.iconColorArgb, imageUri: String? = account.iconImageUri) {
-        scope.launch { accountSettingsStore.save(account.copy(iconColorArgb = colorArgb, iconImageUri = imageUri)) }
+    fun updateAvatar(
+        account: MailAccountSettings,
+        colorArgb: Int? = account.iconColorArgb,
+        imageUri: String? = account.iconImageUri,
+        icon: AccountLogo? = account.icon,
+    ) {
+        scope.launch {
+            accountSettingsStore.save(
+                account.copy(iconColorArgb = colorArgb, iconImageUri = imageUri, icon = icon),
+            )
+        }
     }
     val exportBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
@@ -542,15 +560,7 @@ private fun AccountSettingsContent(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(contentPadding)
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    SettingsPageColumn(contentPadding, modifier = Modifier.imePadding()) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))
@@ -648,6 +658,50 @@ private fun AccountSettingsContent(
                                     },
                             )
                             TextButton(onClick = { updateAvatar(account, null) }) { Text(stringResource(R.string.account_icon_color_default)) }
+                        }
+                        Text(stringResource(R.string.account_logo_icons), style = MaterialTheme.typography.labelLarge)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AccountLogo.entries.forEachIndexed { index, logo ->
+                                val logoOptionDescription = stringResource(R.string.account_logo_option, index + 1)
+                                val logoColor = account.iconColorArgb?.let(::Color)
+                                    ?: MaterialTheme.colorScheme.surfaceVariant
+                                Surface(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .border(
+                                            if (account.icon == logo && account.iconImageUri == null) 2.dp else 1.dp,
+                                            if (account.icon == logo && account.iconImageUri == null) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            },
+                                            CircleShape,
+                                        )
+                                        .clickable {
+                                            updateAvatar(account, imageUri = null, icon = logo)
+                                        },
+                                    shape = CircleShape,
+                                    color = logoColor,
+                                    contentColor = if (account.iconColorArgb != null) {
+                                        Color.White
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.semantics {
+                                            contentDescription = logoOptionDescription
+                                        },
+                                    ) {
+                                        AccountLogoIcon(logo)
+                                    }
+                                }
+                            }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
@@ -998,10 +1052,7 @@ private fun TestToolsSettingsScreen(
     var showCalendarFetchLogs by rememberSaveable {
         mutableStateOf(calendarPreferences.getBoolean("show_calendar_fetch_logs", false))
     }
-    Column(
-        modifier = Modifier.fillMaxSize().padding(contentPadding).verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    SettingsPageColumn(contentPadding) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))

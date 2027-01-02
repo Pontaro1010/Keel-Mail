@@ -241,7 +241,12 @@ class ImapIdleService : Service() {
                             if (wakeLock?.isHeld == true) wakeLock.release()
                         }
                         if (newMessages.isNotEmpty() && settings.showNewMailNotifications) {
-                            NewMailNotifier.notify(this@ImapIdleService, newMessages)
+                            NewMailNotifier.notify(
+                                this@ImapIdleService,
+                                newMessages,
+                                settings.newMailNotificationPrimaryField,
+                                settings.newMailNotificationSecondaryField,
+                            )
                         }
                     }
                 }

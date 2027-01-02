@@ -43,6 +43,9 @@ internal fun accountMailboxFolders(folder: MailboxChoice, accountId: String?): L
         .distinct()
         .ifEmpty { listOf("INBOX") }
 
+internal fun toggleMessageSelection(selectedMessageIds: Set<String>, messageId: String): Set<String> =
+    if (messageId in selectedMessageIds) selectedMessageIds - messageId else selectedMessageIds + messageId
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class InboxViewModel(
     repository: InboxRepository,

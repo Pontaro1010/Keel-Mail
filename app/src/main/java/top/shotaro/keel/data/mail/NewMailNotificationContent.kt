@@ -1,6 +1,7 @@
 package top.shotaro.keel.data.mail
 
 import top.shotaro.keel.data.local.StoredEmail
+import top.shotaro.keel.data.preferences.NewMailNotificationField
 
 internal data class NewMailNotificationDisplay(
     val title: String,
@@ -11,26 +12,28 @@ internal fun newMailNotificationDisplay(
     count: Int,
     hideContent: Boolean,
     latestMessage: StoredEmail?,
+    primaryField: NewMailNotificationField = NewMailNotificationField.SENDER,
+    secondaryField: NewMailNotificationField = NewMailNotificationField.SUBJECT,
 ): NewMailNotificationDisplay {
     val summary = "新規メールが${count}件あります"
     if (hideContent || latestMessage == null) {
         return NewMailNotificationDisplay(title = "新着メール", text = summary)
     }
 
-    val subject = latestMessage.subject.notificationSafeText()
+    val subject = latestMessage.subject.notificationSafeText().ifBlank { "（件名なし）" }
     val sender = (latestMessage.senderName ?: latestMessage.senderAddress)
         .notificationSafeText()
         .ifBlank { "差出人不明" }
-    val snippet = latestMessage.snippet.notificationSafeText()
-    val details = listOfNotNull(
-        sender.takeIf { subject.isNotBlank() },
-        snippet.takeIf(String::isNotBlank),
-    ).joinToString(" · ")
+    fun fieldValue(field: NewMailNotificationField): String = when (field) {
+        NewMailNotificationField.SENDER -> sender
+        NewMailNotificationField.SUBJECT -> subject
+        NewMailNotificationField.NEW_MAIL -> "新着メール"
+    }
     val countSuffix = if (count > 1) "（ほか${count - 1}件）" else ""
 
     return NewMailNotificationDisplay(
-        title = subject.ifBlank { sender },
-        text = (details.ifBlank { summary } + countSuffix).take(MAX_NOTIFICATION_TEXT_LENGTH),
+        title = fieldValue(primaryField).take(MAX_NOTIFICATION_TEXT_LENGTH),
+        text = (fieldValue(secondaryField) + countSuffix).take(MAX_NOTIFICATION_TEXT_LENGTH),
     )
 }
 

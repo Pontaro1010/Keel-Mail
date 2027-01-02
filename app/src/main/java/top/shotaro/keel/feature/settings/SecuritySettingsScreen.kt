@@ -38,10 +38,7 @@ internal fun SecuritySettingsScreen(
     val context = LocalContext.current
     val deviceSecure = rememberDeviceSecure()
     val save: (SecuritySettings) -> Unit = { updated -> scope.launch { store.save(updated) } }
-    Column(
-        modifier = Modifier.fillMaxSize().padding(contentPadding).verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    SettingsPageColumn(contentPadding) {
         androidx.compose.foundation.layout.Row {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))

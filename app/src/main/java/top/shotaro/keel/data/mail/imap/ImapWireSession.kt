@@ -40,6 +40,12 @@ internal data class ImapFetchedMessage(
     val isFlagged: Boolean = false,
 )
 
+internal fun imapUidSet(uids: List<Long>): String {
+    require(uids.isNotEmpty()) { "At least one IMAP UID is required" }
+    require(uids.all { it > 0 }) { "IMAP UIDs must be positive" }
+    return uids.distinct().joinToString(",")
+}
+
 internal class ImapWireSession(
     private var socket: Socket,
     private val host: String,
@@ -136,26 +142,31 @@ internal class ImapWireSession(
         }
     }
 
-    fun setUnread(uid: Long, isUnread: Boolean) {
+    fun setUnread(uid: Long, isUnread: Boolean) = setUnread(listOf(uid), isUnread)
+
+    fun setUnread(uids: List<Long>, isUnread: Boolean) {
         check(authenticated) { "IMAP session is not authenticated" }
-        require(uid > 0) { "IMAP UID must be positive" }
         val operation = if (isUnread) "-FLAGS.SILENT" else "+FLAGS.SILENT"
-        requireOk(command("UID STORE $uid $operation (\\Seen)"), "UID STORE")
+        requireOk(command("UID STORE ${imapUidSet(uids)} $operation (\\Seen)"), "UID STORE")
     }
 
-    fun setFlagged(uid: Long, isFlagged: Boolean) {
+    fun setFlagged(uid: Long, isFlagged: Boolean) = setFlagged(listOf(uid), isFlagged)
+
+    fun setFlagged(uids: List<Long>, isFlagged: Boolean) {
         check(authenticated) { "IMAP session is not authenticated" }
-        require(uid > 0) { "IMAP UID must be positive" }
         val operation = if (isFlagged) "+FLAGS.SILENT" else "-FLAGS.SILENT"
-        requireOk(command("UID STORE $uid $operation (\\Flagged)"), "UID STORE")
+        requireOk(command("UID STORE ${imapUidSet(uids)} $operation (\\Flagged)"), "UID STORE")
     }
 
-    fun deleteUid(uid: Long) {
+    fun deleteUid(uid: Long) = deleteUids(listOf(uid))
+
+    fun deleteUids(uids: List<Long>) {
         check(authenticated) { "IMAP session is not authenticated" }
-        require(uid > 0) { "IMAP UID must be positive" }
-        requireOk(command("UID STORE $uid +FLAGS.SILENT (\\Deleted)"), "UID STORE")
+        val uidSet = imapUidSet(uids)
+        requireOk(command("UID STORE $uidSet +FLAGS.SILENT (\\Deleted)"), "UID STORE")
+        // Without UIDPLUS, plain EXPUNGE could remove unrelated messages already marked as deleted.
         if ("UIDPLUS" in capabilities) {
-            requireOk(command("UID EXPUNGE $uid"), "UID EXPUNGE")
+            requireOk(command("UID EXPUNGE $uidSet"), "UID EXPUNGE")
         }
     }
 

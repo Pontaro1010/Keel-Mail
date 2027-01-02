@@ -27,6 +27,13 @@ import top.shotaro.keel.domain.mail.MailFolderRole
 
 class ImapWireSessionTest {
     @Test
+    fun serializesUidSetsAndRejectsInvalidUids() {
+        assertEquals("12,10,11", imapUidSet(listOf(12, 10, 12, 11)))
+        assertTrue(runCatching { imapUidSet(emptyList()) }.exceptionOrNull() is IllegalArgumentException)
+        assertTrue(runCatching { imapUidSet(listOf(12, 0)) }.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test
     fun keepsOnlyAuthenticationResponseCodeFromServerRejection() {
         val exception = ImapAuthenticationException(
             "NO",
@@ -243,8 +250,8 @@ class ImapWireSessionTest {
                 assertTrue(fetched.isDeleted)
                 assertTrue(String(fetched.rawMessage, StandardCharsets.UTF_8).contains("Subject: test"))
                 assertTrue(String(requireNotNull(toHeader), StandardCharsets.UTF_8).contains("To: alias@example.test"))
-                session.setUnread(12, isUnread = true)
-                session.deleteUid(12)
+                session.setUnread(listOf(12, 13), isUnread = true)
+                session.deleteUids(listOf(12, 13))
                 assertEquals("secret", serverResult.get(5, TimeUnit.SECONDS))
             } finally {
                 session.close()
@@ -437,11 +444,11 @@ class ImapWireSessionTest {
         output.write(toHeader)
         output.write(")\r\nK6 OK fetched headers\r\n".toByteArray(StandardCharsets.US_ASCII))
         output.flush()
-        expectLine("K7 UID STORE 12 -FLAGS.SILENT (\\Seen)")
+        expectLine("K7 UID STORE 12,13 -FLAGS.SILENT (\\Seen)")
         sendLine("K7 OK updated")
-        expectLine("K8 UID STORE 12 +FLAGS.SILENT (\\Deleted)")
+        expectLine("K8 UID STORE 12,13 +FLAGS.SILENT (\\Deleted)")
         sendLine("K8 OK marked deleted")
-        expectLine("K9 UID EXPUNGE 12")
+        expectLine("K9 UID EXPUNGE 12,13")
         sendLine("K9 OK expunged")
         return "secret"
     }

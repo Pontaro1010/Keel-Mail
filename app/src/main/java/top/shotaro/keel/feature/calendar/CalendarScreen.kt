@@ -317,7 +317,7 @@ internal fun CalendarSettingsScreen(
     val defaultPalette = (calendarPalette.map(Color::toArgb) + customColors).distinct()
     Column(
         modifier = Modifier.fillMaxSize().padding(contentPadding).verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {

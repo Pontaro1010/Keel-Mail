@@ -12,6 +12,9 @@ class MailSwipeSettingsTest {
             swipeLeftAction = SwipeAction.STAR,
             swipeRightAction = SwipeAction.DELETE,
             confirmBeforeDeleting = false,
+            showComposeAccountColor = false,
+            newMailNotificationPrimaryField = NewMailNotificationField.SUBJECT,
+            newMailNotificationSecondaryField = NewMailNotificationField.NEW_MAIL,
         )
 
         assertEquals(settings, MailBehaviorSettings.fromMap(settings.toMap()))
@@ -28,6 +31,19 @@ class MailSwipeSettingsTest {
 
         assertEquals(SwipeAction.DELETE, restored.swipeLeftAction)
         assertEquals(SwipeAction.NONE, restored.swipeRightAction)
+    }
+
+    @Test
+    fun invalidNotificationFieldsFallBackToSenderAndSubject() {
+        val restored = MailBehaviorSettings.fromMap(
+            mapOf(
+                "newMailNotificationPrimaryField" to "INVALID",
+                "newMailNotificationSecondaryField" to "INVALID",
+            ),
+        )
+
+        assertEquals(NewMailNotificationField.SENDER, restored.newMailNotificationPrimaryField)
+        assertEquals(NewMailNotificationField.SUBJECT, restored.newMailNotificationSecondaryField)
     }
 
     @Test

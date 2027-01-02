@@ -67,10 +67,6 @@
             </intent-filter>
         </receiver>
         <receiver
-            android:name=".data.mail.KeepAliveWatchdogReceiver"
-            android:enabled="true"
-            android:exported="false" />
-        <receiver
             android:name=".widget.MailWidgetProvider"
             android:exported="true"
             android:label="@string/widget_title">

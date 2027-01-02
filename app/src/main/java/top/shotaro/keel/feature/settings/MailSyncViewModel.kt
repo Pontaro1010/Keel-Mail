@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import top.shotaro.keel.data.mail.ImapConnectionException
 import top.shotaro.keel.data.mail.MailConnectionDiagnostics
 import top.shotaro.keel.data.mail.ImapSyncRepository
+import top.shotaro.keel.data.preferences.SwipeAction
 import top.shotaro.keel.domain.mail.MailFolder
 import top.shotaro.keel.domain.mail.MailFolderRole
 import top.shotaro.keel.domain.mail.MailMessage
@@ -24,6 +25,12 @@ data class MailboxChoice(
     val label: String,
     val role: MailFolderRole,
     val mailboxNamesByAccount: Map<String, List<String>>,
+)
+
+private data class MessageActionBatchKey(
+    val accountId: String,
+    val folder: String,
+    val uidValidity: Long,
 )
 
 data class MailSyncUiState(
@@ -38,7 +45,15 @@ data class MailSyncUiState(
     val errorMessage: String? = null,
     val messageActionStatus: String? = null,
     val messageActionError: String? = null,
+    val optimisticMessageOverrides: Map<String, MailMessage?> = emptyMap(),
 )
+
+internal fun optimisticMessageResult(message: MailMessage, action: SwipeAction): MailMessage? = when (action) {
+    SwipeAction.NONE -> message
+    SwipeAction.MARK_READ_UNREAD -> message.copy(isUnread = !message.isUnread)
+    SwipeAction.STAR -> message.copy(isStarred = !message.isStarred)
+    SwipeAction.DELETE -> null
+}
 
 internal fun buildMailboxChoices(mailboxesByAccount: Map<String, List<MailFolder>>): List<MailboxChoice> {
     val grouped = linkedMapOf<String, MailboxChoice>()
@@ -253,6 +268,110 @@ internal class MailSyncViewModel(
         }
     }
 
+    fun performMessageActions(messages: List<MailMessage>, selectedAction: SwipeAction) {
+        if (selectedAction == SwipeAction.NONE || messages.isEmpty()) return
+        val messageIds = messages.map(MailMessage::localId).toSet()
+        val optimisticChanges = messages.associate { message ->
+            message.localId to optimisticMessageResult(message, selectedAction)
+        }
+        val batches = messages.groupBy { message ->
+            MessageActionBatchKey(message.accountId, message.folder, message.uidValidity)
+        }.values.toList()
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    messageActionStatus = null,
+                    messageActionError = null,
+                    updatingMessageIds = it.updatingMessageIds + messageIds,
+                    optimisticMessageOverrides = it.optimisticMessageOverrides + optimisticChanges,
+                )
+            }
+            var anySucceeded = false
+            try {
+                batches.forEach { batch ->
+                    if (performMessageActionBatchNow(batch, selectedAction)) anySucceeded = true
+                }
+            } finally {
+                _uiState.update { state ->
+                    state.copy(
+                        updatingMessageIds = state.updatingMessageIds - messageIds,
+                        optimisticMessageOverrides = state.optimisticMessageOverrides - messageIds,
+                        messageActionStatus = if (anySucceeded && state.messageActionError == null) {
+                            "メールを更新しました。"
+                        } else {
+                            state.messageActionStatus
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun performMessageActionBatchNow(
+        messages: List<MailMessage>,
+        selectedAction: SwipeAction,
+    ): Boolean {
+        val unreadByUid = if (selectedAction == SwipeAction.MARK_READ_UNREAD) {
+            messages.associate { it.uid to !it.isUnread }
+        } else {
+            emptyMap()
+        }
+        val starredByUid = if (selectedAction == SwipeAction.STAR) {
+            messages.associate { it.uid to !it.isStarred }
+        } else {
+            emptyMap()
+        }
+        return try {
+            when (selectedAction) {
+                SwipeAction.NONE -> Unit
+                SwipeAction.MARK_READ_UNREAD -> syncRepository.setUnread(messages, unreadByUid)
+                SwipeAction.STAR -> syncRepository.setStarred(messages, starredByUid)
+                SwipeAction.DELETE -> syncRepository.deleteMessages(messages)
+            }
+            true
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: ImapConnectionException) {
+            val cause = exception.cause as? Exception ?: exception
+            rollbackFailedMessageBatch(
+                messages,
+                "IMAP ${exception.stage} で失敗しました: " + MailConnectionDiagnostics.failureReason(cause),
+            )
+            false
+        } catch (exception: AuthenticationFailedException) {
+            rollbackFailedMessageBatch(messages, "IMAP認証に失敗しました。アカウント設定を確認してください。")
+            false
+        } catch (exception: MessagingException) {
+            rollbackFailedMessageBatch(messages, "メールサーバーとの通信に失敗しました: ${exception.message}")
+            false
+        } catch (exception: IOException) {
+            rollbackFailedMessageBatch(messages, "メールを更新できませんでした: ${exception.message}")
+            false
+        } catch (exception: GeneralSecurityException) {
+            rollbackFailedMessageBatch(messages, "保存済み認証情報を復号できませんでした: ${exception.message}")
+            false
+        } catch (exception: IllegalArgumentException) {
+            rollbackFailedMessageBatch(messages, exception.message ?: "メール操作が不正です。")
+            false
+        } catch (exception: IllegalStateException) {
+            rollbackFailedMessageBatch(messages, exception.message ?: "アカウント認証情報を確認してください。")
+            false
+        } catch (exception: UnsupportedOperationException) {
+            rollbackFailedMessageBatch(messages, exception.message ?: "IMAPサーバーの機能に対応していません。")
+            false
+        }
+    }
+
+    private fun rollbackFailedMessageBatch(messages: List<MailMessage>, error: String) {
+        val messageIds = messages.map(MailMessage::localId).toSet()
+        _uiState.update { state ->
+            state.copy(
+                optimisticMessageOverrides = state.optimisticMessageOverrides - messageIds,
+                messageActionError = error,
+            )
+        }
+    }
+
     private fun performMessageAction(
         message: MailMessage,
         actionId: String = message.localId,
@@ -261,48 +380,74 @@ internal class MailSyncViewModel(
     ) {
         if (actionId in _uiState.value.updatingMessageIds) return
         viewModelScope.launch {
+            performMessageActionNow(
+                message = message,
+                actionId = actionId,
+                silentSuccess = silentSuccess,
+                resetFeedback = true,
+                action = action,
+            )
+        }
+    }
+
+    private suspend fun performMessageActionNow(
+        message: MailMessage,
+        actionId: String = message.localId,
+        silentSuccess: Boolean = false,
+        resetFeedback: Boolean = true,
+        action: suspend () -> Unit,
+    ): Boolean {
+        if (actionId in _uiState.value.updatingMessageIds) return false
+        _uiState.update {
+            it.copy(
+                updatingMessageIds = it.updatingMessageIds + actionId,
+                messageActionStatus = if (silentSuccess || !resetFeedback) it.messageActionStatus else null,
+                messageActionError = if (silentSuccess || !resetFeedback) it.messageActionError else null,
+            )
+        }
+        return try {
+            action()
             _uiState.update {
                 it.copy(
-                    updatingMessageIds = it.updatingMessageIds + actionId,
-                    messageActionStatus = if (silentSuccess) it.messageActionStatus else null,
-                    messageActionError = if (silentSuccess) it.messageActionError else null,
+                    updatingMessageIds = it.updatingMessageIds - actionId,
+                    messageActionStatus = if (silentSuccess) it.messageActionStatus else "メールを更新しました。",
                 )
             }
-            try {
-                action()
-                _uiState.update {
-                    it.copy(
-                        updatingMessageIds = it.updatingMessageIds - actionId,
-                        messageActionStatus = if (silentSuccess) it.messageActionStatus else "メールを更新しました。",
-                    )
-                }
-            } catch (exception: CancellationException) {
-                _uiState.update {
-                    it.copy(updatingMessageIds = it.updatingMessageIds - actionId)
-                }
-                throw exception
-            } catch (exception: ImapConnectionException) {
-                val cause = exception.cause as? Exception ?: exception
-                showMessageActionError(
-                    actionId,
-                    "IMAP ${exception.stage} で失敗しました: " +
-                        MailConnectionDiagnostics.failureReason(cause),
-                )
-            } catch (exception: AuthenticationFailedException) {
-                showMessageActionError(actionId, "IMAP認証に失敗しました。アカウント設定を確認してください。")
-            } catch (exception: MessagingException) {
-                showMessageActionError(actionId, "メールサーバーとの通信に失敗しました: ${exception.message}")
-            } catch (exception: IOException) {
-                showMessageActionError(actionId, "メールを更新できませんでした: ${exception.message}")
-            } catch (exception: GeneralSecurityException) {
-                showMessageActionError(actionId, "保存済み認証情報を復号できませんでした: ${exception.message}")
-            } catch (exception: IllegalArgumentException) {
-                showMessageActionError(actionId, exception.message ?: "メール操作が不正です。")
-            } catch (exception: IllegalStateException) {
-                showMessageActionError(actionId, exception.message ?: "アカウント認証情報を確認してください。")
-            } catch (exception: UnsupportedOperationException) {
-                showMessageActionError(actionId, exception.message ?: "IMAPサーバーの機能に対応していません。")
+            true
+        } catch (exception: CancellationException) {
+            _uiState.update {
+                it.copy(updatingMessageIds = it.updatingMessageIds - actionId)
             }
+            throw exception
+        } catch (exception: ImapConnectionException) {
+            val cause = exception.cause as? Exception ?: exception
+            showMessageActionError(
+                actionId,
+                "IMAP ${exception.stage} で失敗しました: " +
+                    MailConnectionDiagnostics.failureReason(cause),
+            )
+            false
+        } catch (exception: AuthenticationFailedException) {
+            showMessageActionError(actionId, "IMAP認証に失敗しました。アカウント設定を確認してください。")
+            false
+        } catch (exception: MessagingException) {
+            showMessageActionError(actionId, "メールサーバーとの通信に失敗しました: ${exception.message}")
+            false
+        } catch (exception: IOException) {
+            showMessageActionError(actionId, "メールを更新できませんでした: ${exception.message}")
+            false
+        } catch (exception: GeneralSecurityException) {
+            showMessageActionError(actionId, "保存済み認証情報を復号できませんでした: ${exception.message}")
+            false
+        } catch (exception: IllegalArgumentException) {
+            showMessageActionError(actionId, exception.message ?: "メール操作が不正です。")
+            false
+        } catch (exception: IllegalStateException) {
+            showMessageActionError(actionId, exception.message ?: "アカウント認証情報を確認してください。")
+            false
+        } catch (exception: UnsupportedOperationException) {
+            showMessageActionError(actionId, exception.message ?: "IMAPサーバーの機能に対応していません。")
+            false
         }
     }
 

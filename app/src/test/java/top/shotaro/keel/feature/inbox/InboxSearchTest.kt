@@ -31,6 +31,15 @@ class InboxSearchTest {
         assertEquals(messages, InboxViewModel.filterInboxMessages(messages, "  "))
     }
 
+    @Test
+    fun togglesIndividualMessagesInTheSelectionSet() {
+        val firstSelection = toggleMessageSelection(emptySet(), "message-1")
+
+        assertEquals(setOf("message-1"), firstSelection)
+        assertEquals(setOf("message-1", "message-2"), toggleMessageSelection(firstSelection, "message-2"))
+        assertEquals(emptySet<String>(), toggleMessageSelection(firstSelection, "message-1"))
+    }
+
     private fun message(
         senderAddress: String = "sender@example.com",
         subject: String,

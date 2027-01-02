@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
+import android.webkit.WebSettings
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -54,7 +56,23 @@ private val EVENT_HANDLER = Regex(
     "(?is)\\s+on[a-z0-9_:-]+\\s*=\\s*(\"[^\"]*\"|'[^']*'|[^\\s>]+)",
 )
 private val HTML_HEAD_OPEN = Regex("(?i)<head\\b[^>]*>")
+private val HTML_HEAD_CLOSE = Regex("(?i)</head\\s*>")
+private val HTML_BODY_CLOSE = Regex("(?i)</body\\s*>")
 private val HTML_DOCTYPE = Regex("(?is)^\\s*<!doctype[^>]*>")
+private val LEADING_CSS_PROLOGUE = Regex(
+    "(?is)^\\s*(?:(?:/\\*.*?\\*/\\s*)?[^{}<>]+\\{[^{}]*:[^{}]*;?[^{}]*\\}\\s*)+" +
+        "(?=<(?:!doctype|html|head|body|div|table|p|section|article|main|img)\\b)",
+)
+private const val MAIL_LAYOUT_STYLES =
+    "html,body{width:100%!important;max-width:100%!important;min-width:0!important;" +
+        "margin:0!important;padding:0!important;overflow-x:hidden!important;box-sizing:border-box!important;" +
+        "background:#fff!important;color:#202124!important;overflow-wrap:anywhere!important;word-break:break-word!important;}" +
+        "body *{max-width:100%!important;min-width:0!important;box-sizing:border-box!important;" +
+        "white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;}" +
+        "table{width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;}" +
+        "td,th{white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;}" +
+        "img,video,svg{max-width:100%!important;height:auto!important;}" +
+        "pre,code{white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:break-word!important;}"
 
 internal fun trackingMailImageUrls(html: String): Set<String> {
     val trackedUrls = linkedSetOf<String>()
@@ -132,7 +150,8 @@ internal fun isExternalBrowserLink(url: String): Boolean {
 }
 
 internal fun sanitizeMailHtml(html: String): String {
-    val withoutActiveElements = ACTIVE_ELEMENT.replace(html, "")
+    val withoutCssPrologue = LEADING_CSS_PROLOGUE.replace(html, "")
+    val withoutActiveElements = ACTIVE_ELEMENT.replace(withoutCssPrologue, "")
     val withoutNavigationTriggers = SINGLE_ACTIVE_ELEMENT.replace(withoutActiveElements, "")
         .replace(META_REFRESH, "")
         .replace(EVENT_HANDLER, "")
@@ -141,19 +160,36 @@ internal fun sanitizeMailHtml(html: String): String {
         "<meta http-equiv=\"Content-Security-Policy\" " +
             "content=\"default-src 'none'; img-src data: http: https:; " +
             "style-src 'unsafe-inline' data:; font-src data:; form-action 'none'\">"
+    val securityHeadContent = contentSecurityPolicy +
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+    val layoutStyles = "<style>$MAIL_LAYOUT_STYLES</style>"
     val head = HTML_HEAD_OPEN.find(withoutNavigationTriggers)
     if (head != null) {
-        return withoutNavigationTriggers.replaceRange(head.range.last + 1, head.range.last + 1, contentSecurityPolicy)
+        val withSecurityHead = withoutNavigationTriggers.replaceRange(
+            head.range.last + 1,
+            head.range.last + 1,
+            securityHeadContent,
+        )
+        val headClose = HTML_HEAD_CLOSE.find(withSecurityHead)
+        return if (headClose == null) {
+            "$withSecurityHead$layoutStyles"
+        } else {
+            withSecurityHead.replaceRange(headClose.range.first, headClose.range.first, layoutStyles)
+        }
     }
     val doctype = HTML_DOCTYPE.find(withoutNavigationTriggers)
-    if (doctype != null) {
-        return withoutNavigationTriggers.replaceRange(
+    val withSecurityHead = if (doctype != null) {
+        withoutNavigationTriggers.replaceRange(
             doctype.range.last + 1,
             doctype.range.last + 1,
-            contentSecurityPolicy,
+            securityHeadContent,
         )
+    } else {
+        "$securityHeadContent$withoutNavigationTriggers"
     }
-    return "$contentSecurityPolicy$withoutNavigationTriggers"
+    val bodyClose = HTML_BODY_CLOSE.find(withSecurityHead)
+    return if (bodyClose == null) "$withSecurityHead$layoutStyles"
+    else withSecurityHead.replaceRange(bodyClose.range.first, bodyClose.range.first, layoutStyles)
 }
 
 @Composable
@@ -177,12 +213,17 @@ internal fun HtmlMailBody(
         modifier = modifier.fillMaxSize(),
         factory = { context ->
             WebView(context).apply {
-                setBackgroundColor(Color.TRANSPARENT)
+                setBackgroundColor(Color.WHITE)
                 settings.javaScriptEnabled = false
                 settings.domStorageEnabled = false
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
                 settings.blockNetworkLoads = false
+                settings.useWideViewPort = false
+                settings.loadWithOverviewMode = false
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    settings.forceDark = WebSettings.FORCE_DARK_OFF
+                }
                 settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 settings.setSupportMultipleWindows(false)
                 webViewClient = object : WebViewClient() {

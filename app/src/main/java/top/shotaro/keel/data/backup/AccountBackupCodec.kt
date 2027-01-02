@@ -1,6 +1,7 @@
 package top.shotaro.keel.data.backup
 
 import top.shotaro.keel.data.preferences.MailAccountSettings
+import top.shotaro.keel.data.preferences.AccountLogo
 import top.shotaro.keel.data.preferences.TransportSecurity
 import top.shotaro.keel.data.preferences.validate
 import java.io.ByteArrayInputStream
@@ -29,7 +30,7 @@ data class DecodedAccountBackup(
 
 object AccountBackupCodec {
     private const val MAGIC = "KEELMAIL-BACKUP"
-    private const val VERSION = 3
+    private const val VERSION = 4
     private const val KDF_ITERATIONS = 210_000
     private const val SALT_BYTES = 16
     private const val IV_BYTES = 12
@@ -66,6 +67,7 @@ object AccountBackupCodec {
                     output.writeString(account.smtpHost)
                     output.writeInt(account.smtpPort)
                     output.writeString(account.smtpSecurity.name)
+                    output.writeString(account.icon?.name.orEmpty())
                     output.writeBoolean(backedUp.password != null)
                     backedUp.password?.let { output.writeString(it) }
                 }
@@ -146,6 +148,14 @@ object AccountBackupCodec {
                     smtpHost = input.readString(),
                     smtpPort = input.readInt(),
                     smtpSecurity = input.readSecurity(),
+                    icon = if (version >= 4) {
+                        input.readString().takeIf(String::isNotBlank)?.let { stored ->
+                            AccountLogo.entries.firstOrNull { it.name == stored }
+                                ?: throw IOException("アカウントアイコンの設定が不正です。")
+                        }
+                    } else {
+                        null
+                    },
                 )
                 val password = if (input.readBoolean()) input.readString() else null
                 settings.validate()

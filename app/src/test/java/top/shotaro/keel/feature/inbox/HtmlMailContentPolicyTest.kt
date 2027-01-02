@@ -112,4 +112,29 @@ class HtmlMailContentPolicyTest {
         assertFalse(sanitized.contains("<script", ignoreCase = true))
         assertFalse(sanitized.contains("<iframe", ignoreCase = true))
     }
+
+    @Test
+    fun removesBareCssPrologueAndKeepsTheHtmlMessageBody() {
+        val sanitized = sanitizeMailHtml(
+            """body { color: black; } #content { margin: 0; }<div>Visible message</div>""",
+        )
+
+        assertFalse(sanitized.contains("color: black"))
+        assertTrue(sanitized.contains("<div>Visible message</div>"))
+    }
+
+    @Test
+    fun addsResponsiveSizingAndLightBackgroundForHtmlMail() {
+        val sanitized = sanitizeMailHtml(
+            "<html><head><style>body{white-space:nowrap}</style></head>" +
+                "<body><img src=\"photo.png\"></body></html>",
+        )
+
+        assertTrue(sanitized.contains("name=\"viewport\""))
+        assertTrue(sanitized.contains("max-width:100%"))
+        assertTrue(sanitized.contains("background:#fff"))
+        assertTrue(sanitized.indexOf("white-space:nowrap") < sanitized.indexOf("white-space:normal!important"))
+        assertTrue(sanitized.contains("overflow-wrap:anywhere!important"))
+        assertTrue(sanitized.contains("word-break:break-word!important"))
+    }
 }

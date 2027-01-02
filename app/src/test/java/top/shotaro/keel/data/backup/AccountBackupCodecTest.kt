@@ -4,13 +4,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import top.shotaro.keel.data.preferences.MailAccountSettings
+import top.shotaro.keel.data.preferences.AccountLogo
 import top.shotaro.keel.data.preferences.TransportSecurity
 import java.security.GeneralSecurityException
 
 class AccountBackupCodecTest {
     @Test
     fun encryptedBackupRoundTripsAccountSettingsAndPassword() {
-        val expected = listOf(BackedUpMailAccount(account(), "application-password"))
+        val expected = listOf(
+            BackedUpMailAccount(account().copy(icon = AccountLogo.WORK), "application-password"),
+        )
 
         val decoded = AccountBackupCodec.decode(
             AccountBackupCodec.encode(expected, "a-strong-backup-passphrase"),

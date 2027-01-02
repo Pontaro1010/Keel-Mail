@@ -5,18 +5,28 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import top.shotaro.keel.data.local.StoredEmail
+import top.shotaro.keel.data.preferences.NewMailNotificationField
 
 class NewMailNotificationContentTest {
     @Test
-    fun showsSubjectSenderAndSnippetWhenContentIsAllowed() {
-        val display = newMailNotificationDisplay(
+    fun defaultsToSenderAndSubjectAndSupportsCustomFields() {
+        val defaultDisplay = newMailNotificationDisplay(
             count = 2,
             hideContent = false,
             latestMessage = storedEmail(),
         )
+        val customDisplay = newMailNotificationDisplay(
+            count = 1,
+            hideContent = false,
+            latestMessage = storedEmail(),
+            primaryField = NewMailNotificationField.NEW_MAIL,
+            secondaryField = NewMailNotificationField.SENDER,
+        )
 
-        assertEquals("Project update", display.title)
-        assertEquals("Sender Name · The deployment is ready.（ほか1件）", display.text)
+        assertEquals("Sender Name", defaultDisplay.title)
+        assertEquals("Project update（ほか1件）", defaultDisplay.text)
+        assertEquals("新着メール", customDisplay.title)
+        assertEquals("Sender Name", customDisplay.text)
     }
 
     @Test
@@ -38,11 +48,20 @@ class NewMailNotificationContentTest {
         val display = newMailNotificationDisplay(
             count = 1,
             hideContent = false,
-            latestMessage = storedEmail().copy(snippet = "Ready\n${"x".repeat(220)}"),
+            latestMessage = storedEmail().copy(subject = "Project\n${"x".repeat(220)}"),
         )
 
-        assertTrue(display.text.startsWith("Sender Name · Ready"))
+        assertFalse(display.text.contains('\n'))
         assertTrue(display.text.length <= 180)
+    }
+
+    @Test
+    fun notificationTagsAreStableAndUniquePerMailboxMessage() {
+        val first = storedEmail()
+        val second = first.copy(uid = first.uid + 1)
+
+        assertEquals(newMailNotificationTag(first), newMailNotificationTag(first))
+        assertTrue(newMailNotificationTag(first) != newMailNotificationTag(second))
     }
 
     private fun storedEmail() = StoredEmail(

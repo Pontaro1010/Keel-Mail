@@ -12,6 +12,7 @@ private val Context.mailBehaviorSettingsDataStore by preferencesDataStore(name =
 
 enum class SwipeAction { NONE, MARK_READ_UNREAD, STAR, DELETE }
 enum class ReplyBehavior { REPLY, REPLY_ALL }
+enum class NewMailNotificationField { SENDER, SUBJECT, NEW_MAIL }
 
 internal fun swipeGesturesEnabled(leftAction: SwipeAction, rightAction: SwipeAction): Boolean =
     leftAction != SwipeAction.NONE || rightAction != SwipeAction.NONE
@@ -32,11 +33,14 @@ data class MailBehaviorSettings(
     val idleNotificationsEnabled: Boolean = false,
     val syncAllFoldersInBackground: Boolean = true,
     val showNewMailNotifications: Boolean = true,
+    val newMailNotificationPrimaryField: NewMailNotificationField = NewMailNotificationField.SENDER,
+    val newMailNotificationSecondaryField: NewMailNotificationField = NewMailNotificationField.SUBJECT,
     val markReadOnOpen: Boolean = true,
     val autoLoadRemoteImages: Boolean = true,
     val useRecipientForReplyFrom: Boolean = true,
     val preferReplyToHeader: Boolean = true,
     val confirmBeforeSending: Boolean = false,
+    val showComposeAccountColor: Boolean = true,
     val signature: String = "",
     val includeSignatureInReplies: Boolean = true,
     val defaultCc: String = "",
@@ -56,11 +60,14 @@ data class MailBehaviorSettings(
         "idleNotificationsEnabled" to idleNotificationsEnabled.toString(),
         "syncAllFoldersInBackground" to syncAllFoldersInBackground.toString(),
         "showNewMailNotifications" to showNewMailNotifications.toString(),
+        "newMailNotificationPrimaryField" to newMailNotificationPrimaryField.name,
+        "newMailNotificationSecondaryField" to newMailNotificationSecondaryField.name,
         "markReadOnOpen" to markReadOnOpen.toString(),
         "autoLoadRemoteImages" to autoLoadRemoteImages.toString(),
         "useRecipientForReplyFrom" to useRecipientForReplyFrom.toString(),
         "preferReplyToHeader" to preferReplyToHeader.toString(),
         "confirmBeforeSending" to confirmBeforeSending.toString(),
+        "showComposeAccountColor" to showComposeAccountColor.toString(),
         "signature" to signature,
         "includeSignatureInReplies" to includeSignatureInReplies.toString(),
         "defaultCc" to defaultCc,
@@ -84,11 +91,14 @@ data class MailBehaviorSettings(
                 idleNotificationsEnabled = map["idleNotificationsEnabled"]?.toBooleanStrictOrNull() ?: d.idleNotificationsEnabled,
                 syncAllFoldersInBackground = map["syncAllFoldersInBackground"]?.toBooleanStrictOrNull() ?: d.syncAllFoldersInBackground,
                 showNewMailNotifications = map["showNewMailNotifications"]?.toBooleanStrictOrNull() ?: d.showNewMailNotifications,
+                newMailNotificationPrimaryField = enumOrDefault(map["newMailNotificationPrimaryField"], d.newMailNotificationPrimaryField),
+                newMailNotificationSecondaryField = enumOrDefault(map["newMailNotificationSecondaryField"], d.newMailNotificationSecondaryField),
                 markReadOnOpen = map["markReadOnOpen"]?.toBooleanStrictOrNull() ?: d.markReadOnOpen,
                 autoLoadRemoteImages = map["autoLoadRemoteImages"]?.toBooleanStrictOrNull() ?: d.autoLoadRemoteImages,
                 useRecipientForReplyFrom = map["useRecipientForReplyFrom"]?.toBooleanStrictOrNull() ?: d.useRecipientForReplyFrom,
                 preferReplyToHeader = map["preferReplyToHeader"]?.toBooleanStrictOrNull() ?: d.preferReplyToHeader,
                 confirmBeforeSending = map["confirmBeforeSending"]?.toBooleanStrictOrNull() ?: d.confirmBeforeSending,
+                showComposeAccountColor = map["showComposeAccountColor"]?.toBooleanStrictOrNull() ?: d.showComposeAccountColor,
                 signature = map["signature"] ?: d.signature,
                 includeSignatureInReplies = map["includeSignatureInReplies"]?.toBooleanStrictOrNull() ?: d.includeSignatureInReplies,
                 defaultCc = map["defaultCc"] ?: d.defaultCc,
@@ -118,11 +128,14 @@ class MailBehaviorSettingsStore(private val context: Context) {
             idleNotificationsEnabled = values[IDLE_NOTIFICATIONS] ?: d.idleNotificationsEnabled,
             syncAllFoldersInBackground = values[SYNC_ALL_FOLDERS] ?: d.syncAllFoldersInBackground,
             showNewMailNotifications = values[SHOW_NEW_MAIL_NOTIFICATIONS] ?: d.showNewMailNotifications,
+            newMailNotificationPrimaryField = enumOrDefault(values[NEW_MAIL_NOTIFICATION_PRIMARY_FIELD], d.newMailNotificationPrimaryField),
+            newMailNotificationSecondaryField = enumOrDefault(values[NEW_MAIL_NOTIFICATION_SECONDARY_FIELD], d.newMailNotificationSecondaryField),
             markReadOnOpen = values[MARK_READ_ON_OPEN] ?: d.markReadOnOpen,
             autoLoadRemoteImages = values[AUTO_LOAD_REMOTE_IMAGES] ?: d.autoLoadRemoteImages,
             useRecipientForReplyFrom = values[REPLY_FROM_RECIPIENT] ?: d.useRecipientForReplyFrom,
             preferReplyToHeader = values[PREFER_REPLY_TO] ?: d.preferReplyToHeader,
             confirmBeforeSending = values[CONFIRM_SEND] ?: d.confirmBeforeSending,
+            showComposeAccountColor = values[SHOW_COMPOSE_ACCOUNT_COLOR] ?: d.showComposeAccountColor,
             signature = values[SIGNATURE].orEmpty(),
             includeSignatureInReplies = values[INCLUDE_SIGNATURE_IN_REPLIES] ?: d.includeSignatureInReplies,
             defaultCc = values[DEFAULT_CC].orEmpty(),
@@ -148,11 +161,14 @@ class MailBehaviorSettingsStore(private val context: Context) {
             values[IDLE_NOTIFICATIONS] = settings.idleNotificationsEnabled
             values[SYNC_ALL_FOLDERS] = settings.syncAllFoldersInBackground
             values[SHOW_NEW_MAIL_NOTIFICATIONS] = settings.showNewMailNotifications
+            values[NEW_MAIL_NOTIFICATION_PRIMARY_FIELD] = settings.newMailNotificationPrimaryField.name
+            values[NEW_MAIL_NOTIFICATION_SECONDARY_FIELD] = settings.newMailNotificationSecondaryField.name
             values[MARK_READ_ON_OPEN] = settings.markReadOnOpen
             values[AUTO_LOAD_REMOTE_IMAGES] = settings.autoLoadRemoteImages
             values[REPLY_FROM_RECIPIENT] = settings.useRecipientForReplyFrom
             values[PREFER_REPLY_TO] = settings.preferReplyToHeader
             values[CONFIRM_SEND] = settings.confirmBeforeSending
+            values[SHOW_COMPOSE_ACCOUNT_COLOR] = settings.showComposeAccountColor
             values[SIGNATURE] = settings.signature
             values[INCLUDE_SIGNATURE_IN_REPLIES] = settings.includeSignatureInReplies
             values[DEFAULT_CC] = settings.defaultCc
@@ -174,11 +190,14 @@ class MailBehaviorSettingsStore(private val context: Context) {
         val IDLE_NOTIFICATIONS = booleanPreferencesKey("idle_notifications_enabled")
         val SYNC_ALL_FOLDERS = booleanPreferencesKey("sync_all_folders_in_background")
         val SHOW_NEW_MAIL_NOTIFICATIONS = booleanPreferencesKey("show_new_mail_notifications")
+        val NEW_MAIL_NOTIFICATION_PRIMARY_FIELD = stringPreferencesKey("new_mail_notification_primary_field")
+        val NEW_MAIL_NOTIFICATION_SECONDARY_FIELD = stringPreferencesKey("new_mail_notification_secondary_field")
         val MARK_READ_ON_OPEN = booleanPreferencesKey("mark_read_on_open")
         val AUTO_LOAD_REMOTE_IMAGES = booleanPreferencesKey("auto_load_remote_images")
         val REPLY_FROM_RECIPIENT = booleanPreferencesKey("use_recipient_for_reply_from")
         val PREFER_REPLY_TO = booleanPreferencesKey("prefer_reply_to_header")
         val CONFIRM_SEND = booleanPreferencesKey("confirm_before_sending")
+        val SHOW_COMPOSE_ACCOUNT_COLOR = booleanPreferencesKey("show_compose_account_color")
         val SIGNATURE = stringPreferencesKey("signature")
         val INCLUDE_SIGNATURE_IN_REPLIES = booleanPreferencesKey("include_signature_in_replies")
         val DEFAULT_CC = stringPreferencesKey("default_cc")

@@ -75,11 +75,7 @@ internal fun DavAccountSettingsScreen(
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var syncing by rememberSaveable { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(contentPadding).imePadding()
-            .verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    SettingsPageColumn(contentPadding, modifier = Modifier.imePadding()) {
         Row {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))

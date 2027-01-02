@@ -23,6 +23,21 @@ enum class TransportSecurity {
 
 enum class MailAuthType { PASSWORD, GMAIL_OAUTH, OUTLOOK_OAUTH }
 
+enum class AccountLogo {
+    MAIL,
+    WORK,
+    PERSON,
+    HOME,
+    SCHOOL,
+    STAR,
+    FAVORITE,
+    FLIGHT,
+    PETS,
+    SHOPPING,
+    BUSINESS,
+    MUSIC,
+}
+
 data class MailAccountSettings(
     val id: String,
     val emailAddress: String,
@@ -37,6 +52,7 @@ data class MailAccountSettings(
     val smtpSecurity: TransportSecurity,
     val iconColorArgb: Int? = null,
     val iconImageUri: String? = null,
+    val icon: AccountLogo? = null,
     val authType: MailAuthType = MailAuthType.PASSWORD,
 )
 
@@ -62,6 +78,8 @@ class AccountSettingsStore(context: Context) {
                     ?: MailAuthType.PASSWORD,
                 iconColorArgb = preferences[intPreferencesKey(key(id, "icon_color_argb"))],
                 iconImageUri = preferences[stringPreferencesKey(key(id, "icon_image_uri"))],
+                icon = preferences[stringPreferencesKey(key(id, "icon"))]
+                    ?.let { stored -> AccountLogo.entries.firstOrNull { it.name == stored } },
             )
         }
     }
@@ -86,6 +104,8 @@ class AccountSettingsStore(context: Context) {
                 ?: preferences.remove(intPreferencesKey(key(account.id, "icon_color_argb")))
             account.iconImageUri?.let { preferences[stringPreferencesKey(key(account.id, "icon_image_uri"))] = it }
                 ?: preferences.remove(stringPreferencesKey(key(account.id, "icon_image_uri")))
+            account.icon?.let { preferences[stringPreferencesKey(key(account.id, "icon"))] = it.name }
+                ?: preferences.remove(stringPreferencesKey(key(account.id, "icon")))
         }
     }
 
@@ -102,6 +122,7 @@ class AccountSettingsStore(context: Context) {
                 "smtp_host",
                 "smtp_security",
                 "icon_image_uri",
+                "icon",
             ).forEach { suffix ->
                 preferences.remove(stringPreferencesKey(key(accountId, suffix)))
             }
