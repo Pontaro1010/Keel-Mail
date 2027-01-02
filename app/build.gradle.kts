@@ -19,7 +19,7 @@ android {
 
     defaultConfig {
         applicationId = "top.shotaro.keel"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 37
         // タグリリース時は CI が -PversionName / -PversionCode で上書きする
         versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 2
