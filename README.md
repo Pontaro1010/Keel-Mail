@@ -2,13 +2,13 @@
 
 # Keel Mail
 
-**Your mail and your calendar, in one calm place — on your phone and your tablet.**
+**Email and calendar in one app. Phone or tablet.**
 
 [![Android APK](https://github.com/Pontaro1010/Keel-Mail/actions/workflows/android-apk.yml/badge.svg)](https://github.com/Pontaro1010/Keel-Mail/actions/workflows/android-apk.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/Pontaro1010/Keel-Mail)](https://github.com/Pontaro1010/Keel-Mail/releases/latest)
 
-Keel Mail is a free, open-source Android app that brings your IMAP email and your calendar together. No account with us, no ads, no tracking — just your mail, your events, and an interface that gets out of the way.
+Keel Mail is a free, open-source Android app for IMAP email, with a calendar built in. There's no Keel Mail account to sign up for, and no ads or tracking. You connect the mailboxes you already have and that's it.
 
 <p>
   <img src="docs/screenshots/phone-en-inbox.jpg" width="220" alt="Unified inbox on a phone">
@@ -26,20 +26,19 @@ With [Obtainium](https://github.com/ImranR98/Obtainium) you get update notificat
 
 > APKs marked as debug-signed are not official distribution builds.
 
-## Why Keel Mail?
+## What it does
 
-Most mail apps want you inside *their* service. Keel Mail works with the mail you already have:
-
-- **Any IMAP account** — multiple accounts in one unified inbox, with SMTP sending, folders, search, and rich-text composing.
-- **Mail + calendar together** — device calendars and CalDAV calendars with year, month, and day views, reminders, and per-calendar colors. Check your schedule without leaving your inbox.
-- **Made for tablets too** — a real two-pane layout on large screens: message list on the left, the open message on the right.
-- **Private by design** — no ads, no analytics, no crash-reporting SDKs. Cleartext traffic and app backup are disabled, tracking images are only loaded after you confirm, and you can block screenshots of the app.
-- **Yours to tune** — Material You dynamic colors, pure-black OLED theme, accent colors, text sizes, list spacing, swipe actions, and home-screen widgets for mail and calendar (card, minimal, or compact).
-- **Speaks your language** — Japanese, English, Chinese, Korean, and Spanish.
-- **Open source (MIT)** — read the code, build it yourself, or contribute.
+- **Multiple IMAP accounts** in one inbox, with folders, search, and rich-text composing over SMTP.
+- **Catch-all friendly.** If you receive mail at many addresses on your own domain, replies default to the address the message was sent to — and you can edit the From address freely before sending.
+- **Calendar included.** Device calendars and CalDAV, with year/month/day views, reminders, and a color per calendar.
+- **Works well on tablets.** Large screens get a two-pane layout: list on the left, open message on the right.
+- **No ads, no analytics, no crash-reporting SDKs.** Cleartext traffic and app backup are off, tracking pixels only load after you say so, and there's an option to block screenshots.
+- **Plenty of settings.** Material You colors, a pure-black theme for OLED, accent colors, text sizes, list spacing, swipe actions, and home-screen widgets for mail and calendar.
+- **Languages:** Japanese, English, Chinese, Korean, Spanish.
+- **Open source** under the MIT license.
 
 <p>
-  <img src="docs/screenshots/tablet-en-inbox.jpg" width="640" alt="Two-pane inbox on a tablet">
+  <img src="docs/screenshots/tablet-en-message.jpg" width="640" alt="Two-pane view on a tablet: list and open message">
 </p>
 
 ## Requirements
