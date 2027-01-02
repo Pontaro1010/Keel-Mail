@@ -23,7 +23,7 @@ android {
         targetSdk = 37
         // タグリリース時は CI が -PversionName / -PversionCode で上書きする
         versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 2
-        versionName = (findProperty("versionName") as String?) ?: "0.1.0"
+        versionName = (findProperty("versionName") as String?) ?: "0.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["appAuthRedirectScheme"] = "top.shotaro.keel"
