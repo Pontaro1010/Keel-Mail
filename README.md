@@ -1,96 +1,64 @@
+[日本語版はこちら / Japanese README](README-ja.md)
+
 # Keel Mail
+
+**Your mail and your calendar, in one calm place — on your phone and your tablet.**
 
 [![Android APK](https://github.com/Pontaro1010/Keel-Mail/actions/workflows/android-apk.yml/badge.svg)](https://github.com/Pontaro1010/Keel-Mail/actions/workflows/android-apk.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/Pontaro1010/Keel-Mail)](https://github.com/Pontaro1010/Keel-Mail/releases/latest)
 
-Keel Mail は、IMAPメールとカレンダーの予定をまとめて扱うAndroidアプリです。
+Keel Mail is a free, open-source Android app that brings your IMAP email and your calendar together. No account with us, no ads, no tracking — just your mail, your events, and an interface that gets out of the way.
 
-## ダウンロード
+<p>
+  <img src="docs/screenshots/phone-en-inbox.jpg" width="220" alt="Unified inbox on a phone">
+  <img src="docs/screenshots/phone-en-message.jpg" width="220" alt="Reading a message">
+  <img src="docs/screenshots/phone-en-calendar.jpg" width="220" alt="Calendar month view">
+</p>
 
-APK は [GitHub Releases](https://github.com/Pontaro1010/Keel-Mail/releases) から取得し、`SHA256SUMS.txt` でチェックサムを確認してください。debug 署名と明記された APK は正式配布用ではありません。
+## Install
 
-## 主な機能
+Download the latest APK from [GitHub Releases](https://github.com/Pontaro1010/Keel-Mail/releases/latest) and verify it against `SHA256SUMS.txt`.
 
-- 複数のIMAPアカウント、受信トレイの整理、SMTPでの返信に対応しています。
-- 端末内カレンダーとCalDAVカレンダーに対応し、月・年・日表示ができます。
-- 予定のリマインダー、カレンダー色の選択、週／月表示の設定ができます。
-- メールとカレンダーのホーム画面ウィジェット（カード／ミニマル／コンパクト）があり、色はアプリのテーマに追従します。
-- 日本語・英語を含む複数言語に対応しています。
+[![Add to Obtainium](https://img.shields.io/badge/Add%20to-Obtainium-7C4DFF?style=for-the-badge)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Pontaro1010/Keel-Mail)
 
-## 動作要件
+With [Obtainium](https://github.com/ImranR98/Obtainium) you get update notifications straight from GitHub Releases — tap the badge above on your phone and you're done.
 
-- Android 8.0 (API 26) 以降。
-- 現在のプロジェクト構成をビルドするには Android SDK Platform 37 が必要です。
-- JDK 25（`gradle/gradle-daemon-jvm.properties` を参照）。
+> APKs marked as debug-signed are not official distribution builds.
 
-## ビルドとテスト
+## Why Keel Mail?
 
-Android Studio でプロジェクトを開くか、リポジトリのルートで次のコマンドを実行してください:
+Most mail apps want you inside *their* service. Keel Mail works with the mail you already have:
 
-```sh
-./gradlew testDebugUnitTest
-./gradlew assembleDebug
-```
+- **Any IMAP account** — multiple accounts in one unified inbox, with SMTP sending, folders, search, and rich-text composing.
+- **Mail + calendar together** — device calendars and CalDAV calendars with year, month, and day views, reminders, and per-calendar colors. Check your schedule without leaving your inbox.
+- **Made for tablets too** — a real two-pane layout on large screens: message list on the left, the open message on the right.
+- **Private by design** — no ads, no analytics, no crash-reporting SDKs. Cleartext traffic and app backup are disabled, tracking images are only loaded after you confirm, and you can block screenshots of the app.
+- **Yours to tune** — Material You dynamic colors, pure-black OLED theme, accent colors, text sizes, list spacing, swipe actions, and home-screen widgets for mail and calendar (card, minimal, or compact).
+- **Speaks your language** — Japanese, English, Chinese, Korean, and Spanish.
+- **Open source (MIT)** — read the code, build it yourself, or contribute.
 
-`local.properties` は環境固有のファイルで、Git の管理対象外です。ローカルSDK向けの内容は Android Studio が生成できます。カレンダーアクセスや通知の実行時権限は、アプリの利用時に必要に応じて確認してください。
-
-
-## リリース手順
-
-`v*` タグを push すると GitHub Actions が APK をビルドし、GitHub Release に添付します。Actions タブから手動実行（`workflow_dispatch`）して、タグ名を入力することもできます。
-
-```sh
-git tag v0.2.0
-git push origin v0.2.0
-```
-
-署名付きリリースAPKをビルドするには、リポジトリの Actions シークレットに `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` を登録してください。シークレットが未登録の場合、ワークフローは debug 署名の APK を生成し、その旨をリリースノートに明記します。
-
-## 貢献とセキュリティ
-
-貢献方法は [CONTRIBUTING.md](CONTRIBUTING.md)、脆弱性の報告方法は [SECURITY.md](SECURITY.md) を参照してください。
-
-## ライセンス
-
-[MIT License](LICENSE)
-
----
-
-Keel Mail is an Android email and calendar app that brings IMAP mail and calendar events together.
-
-## Download
-
-Download the APK from [GitHub Releases](https://github.com/Pontaro1010/Keel-Mail/releases) and verify it against `SHA256SUMS.txt`. APKs marked as debug-signed are not official distribution builds.
-
-## Features
-
-- Multiple IMAP accounts, inbox organization, and SMTP replies.
-- Device calendars and CalDAV calendars, with month, year, and day views.
-- Event reminders, selectable calendar colors, and configurable week/month presentation.
-- Mail and calendar home-screen widgets with card, minimal, and compact styles; widget colors follow the app theme.
-- Available in multiple languages, including English and Japanese.
+<p>
+  <img src="docs/screenshots/tablet-en-inbox.jpg" width="640" alt="Two-pane inbox on a tablet">
+</p>
 
 ## Requirements
 
-- Android 8.0 (API 26) or later.
-- Android SDK Platform 37 to build the current project configuration.
-- JDK 25 (see `gradle/gradle-daemon-jvm.properties`).
+- Android 10 (API 29) or later
+- Building from source: Android SDK Platform 37 and JDK 25 (see `gradle/gradle-daemon-jvm.properties`)
 
 ## Build and test
-
-Open the project in Android Studio, or run these commands from the repository root:
 
 ```sh
 ./gradlew testDebugUnitTest
 ./gradlew assembleDebug
 ```
 
-`local.properties` is machine-specific and ignored by Git. Android Studio can generate it for the local SDK. Check calendar and notification runtime permissions as needed when using the app.
-
+`local.properties` is machine-specific and ignored by Git; Android Studio can generate it for your local SDK.
 
 ## Release
 
-Pushing a `v*` tag builds the APK with GitHub Actions and attaches it to a GitHub Release. You can also run the workflow manually from the Actions tab (`workflow_dispatch`) and enter a tag name.
+Pushing a `v*` tag builds the APK with GitHub Actions and attaches it to a GitHub Release. You can also run the workflow manually from the Actions tab (`workflow_dispatch`), enter a tag name, and write the release notes (what changed) in the **release notes** field — they are included in the published release.
 
 ```sh
 git tag v0.2.0
