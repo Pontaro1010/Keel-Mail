@@ -48,6 +48,10 @@ on:
         required: false
         type: boolean
         default: false
+      release_notes:
+      description:  '更新内容 / Release notes (what changed)'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -156,6 +160,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.meta.outputs.tag }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
           if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
             NOTE_JA="署名付き release APK です。"
@@ -166,19 +171,23 @@ jobs:
           fi
           {
             echo "## Keel Mail $TAG"
+              if [ -n "$RELEASE_NOTES" ]; then
+                echo ""
+                echo "$RELEASE_NOTES"
+              fi
             echo ""
             echo "$NOTE_JA"
             echo ""
             echo "- APK: \`Keel-Mail-${TAG}-${{ steps.apk.outputs.kind }}.apk\`"
             echo "- チェックサム: \`SHA256SUMS.txt\`"
-            echo "- Android 8.0 (API 26) 以降"
+            echo "- Android 10 (API 29) 以降"
             echo ""
             echo "---"
             echo ""
             echo "$NOTE_EN"
             echo ""
             echo "- Checksum: \`SHA256SUMS.txt\`"
-            echo "- Android 8.0 (API 26) or later"
+            echo "- Android 10 (API 29) or later"
           } > release-notes.md
           EXTRA=""
           if [ "${{ inputs.prerelease }}" = "true" ]; then EXTRA="--prerelease"; fi
