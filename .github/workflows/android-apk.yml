@@ -49,7 +49,7 @@ on:
         type: boolean
         default: false
       release_notes:
-      description:  '更新内容 / Release notes (what changed)'
+        description:  '更新内容 / Release notes (what changed)'
         required: false
         type: string
 
