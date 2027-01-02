@@ -173,7 +173,16 @@ jobs:
             echo "## Keel Mail $TAG"
               if [ -n "$RELEASE_NOTES" ]; then
                 echo ""
-                echo "$RELEASE_NOTES"
+                printf '%s' "$RELEASE_NOTES" | python3 -c '
+          import sys, re
+          text = sys.stdin.read().strip()
+          parts = re.split(r"\s*(?:^|\s)[-・•]\s+|;\s*", text)
+          parts = [p.strip(" -・•;") for p in parts if p.strip(" -・•;")]
+          if len(parts) > 1:
+              print("\n".join("- " + p for p in parts))
+          else:
+              print(text)
+          '
               fi
             echo ""
             echo "$NOTE_JA"
